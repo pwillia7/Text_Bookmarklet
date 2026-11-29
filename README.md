@@ -146,6 +146,10 @@ The script URL-encodes the CSS, escapes `#` as `%23`, and refuses to build if th
 
 Contributions, issues, and feature requests are welcome. Feel free to check [issues page](https://github.com/pwillia7/Text_Bookmarklet/issues) if you want to contribute.
 
+## Support
+
+If you find this useful, you can [buy me a coffee](https://buymeacoffee.com/reticulated). ☕
+
 ## License
 
 Distributed under the MIT License. See `LICENSE` for more information.
