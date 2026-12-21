@@ -1,5 +1,7 @@
 # Notes (web app)
 
+**Live: [notes-web-five-blush.vercel.app](https://notes-web-five-blush.vercel.app)**
+
 The [Notes bookmarklet](../README.md) as a normal website you can deploy to Vercel. Your notes are kept in the browser's IndexedDB storage for the site, so they're still there after you close the tab or restart your computer.
 
 ## What's different from the bookmarklet
@@ -56,5 +58,14 @@ npm run preview   # serves dist/
 
 The app is a static site (Vite preset), so there are no servers, environment variables or storage to set up.
 
-- **From this folder:** `cd web && vercel` (preview), then `vercel --prod`.
-- **From GitHub:** import the repo in Vercel and set **Root Directory** to `web`. Every push to `main` deploys.
+The live site is the Vercel project `notes-web`. It isn't connected to GitHub yet, so pushes don't deploy. Deploy from this folder instead:
+
+```bash
+cd web
+vercel          # preview deployment
+vercel --prod   # production (notes-web-five-blush.vercel.app)
+```
+
+To deploy on every push, add a GitHub login connection to your Vercel account, then run `vercel git connect` here. In the project settings, keep **Root Directory** set to `web`.
+
+To deploy your own copy, run `vercel` in `web/` and accept the defaults.
