@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Notes</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Notes and day schedules that stay in your browser.">
+    <meta name="theme-color" content="#f2f0ef" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#161514" media="(prefers-color-scheme: dark)">
+    <link rel="icon" type="image/png" href="/favicon.png">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+</head>
+<body>
+    <canvas id="backdrop" class="backdrop" aria-hidden="true" hidden></canvas>
+    <aside id="sidebar" class="sidebar" aria-label="Notes">
+        <div class="sidebar-header">
+            <span class="app-name">Notes</span>
+            <span id="note-count" class="note-count"></span>
+        </div>
+        <div class="new-row">
+            <button id="new-entry-button" class="new-note-btn" type="button"></button>
+            <button id="new-schedule-button" class="new-schedule-btn" type="button" title="Plan a day with a timeline of events"></button>
+        </div>
+        <div id="entry-list" class="entry-list"></div>
+        <div class="sidebar-footer"></div>
+    </aside>
+    <div class="drawer-scrim"></div>
+    <main id="entry-content" class="editor"></main>
+    <textarea id="entry-content-storage" style="display:none;"></textarea>
+    <input id="file-input" type="file" accept=".txt,.json,application/json,text/plain" style="display: none;">
+    <script type="module" src="/src/main.js"></script>
+</body>
+</html>

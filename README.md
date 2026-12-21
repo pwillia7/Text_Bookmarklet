@@ -4,6 +4,8 @@ This bookmarklet allows users to take and manage notes directly within a browser
 
 ![](img/overview.png)
 
+> **Want notes that survive a restart?** Use the web app at **[notes-web-five-blush.vercel.app](https://notes-web-five-blush.vercel.app)**. It's the same app as a website: notes are saved in your browser's storage, tabs stay in sync, it works offline, and it adds animated backgrounds. The source is in [`web/`](web/README.md).
+
 ## Features
 
 - **Create and Manage Notes**: Add new notes and manage them in a sidebar with a preview of each note.
