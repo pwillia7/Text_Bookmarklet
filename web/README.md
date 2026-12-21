@@ -12,16 +12,38 @@ The [Notes bookmarklet](../README.md) as a normal website you can deploy to Verc
 | Several tabs | Each tab is a separate copy | Tabs stay in sync: a tab picks up the other tab's changes when you switch to it |
 | Last open note | Always opens the first note | Reopens the note you had open |
 | Offline | n/a | Works offline after the first visit (service worker) and can be installed as an app |
+| Formatting | Checkboxes and bullets | Also headings, quotes, bold, italic, strikethrough, links and nested lists (see below) |
+| Undo | The browser's, which can skip over list shortcuts | Its own history: every shortcut, paste and indent undoes in one step |
+| Pasting | Keeps the source page's fonts and colors | Keeps bold, links, headings and lists; drops fonts and colors |
 | Backgrounds | No | Animated WebGPU backgrounds, with a still fallback |
 | Build | One `data:` URL with strict rules (ASCII only, no `//` comments, `#` escaped) | Vite, ordinary ES modules |
 
-The bookmarklet's other features carry over unchanged: notes, schedules, split panes, checkboxes and bullets, colors, themes, backups and help.
+The bookmarklet's other features carry over unchanged: notes, schedules, split panes, colors, themes, backups and help.
 
 ### Moving notes from the bookmarklet
 
 In the bookmarklet, click **Back up**. In the web app, click **Restore** and choose that file.
 
 Notes stay on one device and in one browser. **Back up** and **Restore** move them between devices. Clearing the site's data in your browser deletes them.
+
+## Formatting
+
+Type these at the start of a line, followed by a space:
+
+| Type | For |
+|---|---|
+| `[ ]` or `[]` | Checkbox (`[x]` for a ticked one) |
+| `*` or `-` | Bullet |
+| `#`, `##`, `###` | Heading |
+| `>` | Quote |
+
+- **Bold, italic, strikethrough:** type `**bold**`, `*italic*` or `~~strikethrough~~`, or select text and press Ctrl+B, Ctrl+I or Ctrl+Shift+X.
+- **Undoing a shortcut:** press Backspace straight after it fires. Backspace at the start of a line removes its formatting a layer at a time before joining it to the line above.
+- **Lists:** Tab and Shift+Tab move an item, or every selected line, in and out. Enter on an empty item moves it out a level, then ends the list.
+- **Links:** an http or https address becomes a link when you type a space after it or paste it. Pasting a link over selected text links that text. Ctrl+click (⌘-click on a Mac) opens a link.
+- **Export:** the .txt export writes headings, quotes, bold, italic, strikethrough and links in markdown.
+
+The editor code is in `src/editor/`: `markup.js` cleans and converts note HTML (loading, saving, export, paste), `history.js` is the undo history and `index.js` handles typing. Saved notes keep checkboxes as `[ ]`/`[x]` text, so backups still load in the bookmarklet; it shows headings, quotes and indents as plain lines.
 
 ## Backgrounds
 

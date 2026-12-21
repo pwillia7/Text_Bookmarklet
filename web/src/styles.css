@@ -689,7 +689,61 @@ body.sidebar-collapsed .empty-state .reveal-btn {
 
 .content-editable a {
     color: inherit;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+    text-underline-offset: 2px;
 }
+
+.content-editable a:hover {
+    text-decoration-color: currentColor;
+}
+
+/* Hold Ctrl (or Cmd) to open links with a click. */
+body.link-key .content-editable a[href] {
+    cursor: pointer;
+}
+
+.content-editable .md-h1,
+.content-editable .md-h2,
+.content-editable .md-h3 {
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+}
+
+.content-editable .md-h1 {
+    font-size: 1.6em;
+    margin: 0.5em 0 0.15em;
+}
+
+.content-editable .md-h2 {
+    font-size: 1.3em;
+    margin: 0.45em 0 0.1em;
+}
+
+.content-editable .md-h3 {
+    font-size: 1.1em;
+    margin: 0.35em 0 0.05em;
+}
+
+.content-editable > :first-child.md-h1,
+.content-editable > :first-child.md-h2,
+.content-editable > :first-child.md-h3 {
+    margin-top: 0;
+}
+
+.content-editable .md-quote {
+    border-left: 3px solid color-mix(in srgb, currentColor 30%, transparent);
+    padding-left: 12px;
+    color: color-mix(in srgb, currentColor 75%, transparent);
+}
+
+.content-editable > [data-indent="1"] { margin-left: 1.5em; }
+.content-editable > [data-indent="2"] { margin-left: 3em; }
+.content-editable > [data-indent="3"] { margin-left: 4.5em; }
+.content-editable > [data-indent="4"] { margin-left: 6em; }
+.content-editable > [data-indent="5"] { margin-left: 7.5em; }
+.content-editable > [data-indent="6"] { margin-left: 9em; }
 
 .content-editable input[type="checkbox"] {
     width: 16px;
