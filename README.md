@@ -4,6 +4,8 @@ This bookmarklet allows users to take and manage notes directly within a browser
 
 ![](img/overview.png)
 
+> **Want notes that survive a restart?** [`web/`](web/README.md) is the same app as a website you can deploy to Vercel. It saves to browser storage, keeps tabs in sync, works offline, and adds animated backgrounds.
+
 ## Features
 
 - **Create and Manage Notes**: Add new notes and manage them in a sidebar with a preview of each note.

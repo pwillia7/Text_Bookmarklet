@@ -1,0 +1,38 @@
+<!DOCTYPE html><html><body style="margin:0;background:#888"><div id="out"></div>
+<script type="module">
+import { init, effect, target, frame } from 'vgpu';
+import mesh from './src/backdrop/shaders/mesh.wgsl';
+import aurora from './src/backdrop/shaders/aurora.wgsl';
+import marble from './src/backdrop/shaders/marble.wgsl';
+import contours from './src/backdrop/shaders/contours.wgsl';
+const hex = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255, 1]; };
+const palettes = {
+  ocean: ['#0b2233', '#0f5e7a', '#2bb3b1', '#a8e6cf'],
+  blank: ['#f8f7f6', '#e0dedc', '#a6a4a3', '#66615e'],
+  spring: ['#f6f9f8', '#a1d8b5', '#4cb572', '#135e4b'],
+  forest: ['#1c1b1a', '#1c4c2d', '#429155', '#b69ad2'],
+};
+const W = 440, H = 280;
+window.results = [];
+try {
+  const gpu = await init();
+  gpu.onError((e) => window.results.push('error: ' + e.message));
+  const t = target(gpu, { size: [W, H], format: 'rgba8unorm' });
+  for (const [pname, pal] of Object.entries(palettes)) {
+    const row = document.createElement('div'); row.style.display = 'flex'; document.getElementById('out').appendChild(row);
+    for (const [name, src] of Object.entries({ mesh, aurora, marble, contours })) {
+      const fx = effect(gpu, src);
+      const [c0, c1, c2, c3] = pal.map(hex);
+      fx.set({ params: { c0, c1, c2, c3, resolution: [W, H], time: 37, intensity: 0.7 } });
+      frame(gpu, (f) => f.pass(t, fx));
+      const px = await t.color.read({ mipLevel: 0, region: 'all' });
+      const c = document.createElement('canvas'); c.width = W; c.height = H; c.title = pname + ' ' + name;
+      c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer ?? px, px.byteOffset ?? 0, W * H * 4), W, H), 0, 0);
+      row.appendChild(c);
+      fx.dispose();
+      window.results.push(pname + '/' + name + ' ok');
+    }
+  }
+} catch (e) { window.results.push('fail: ' + (e.code || '') + ' ' + e.message); }
+window.done = true;
+</script></body></html>
