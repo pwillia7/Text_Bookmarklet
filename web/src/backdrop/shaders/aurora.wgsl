@@ -8,7 +8,7 @@ struct Params {
   time: f32,
   intensity: f32,
   pointer: vec2f,   // cursor in uv (0..1, top-left origin)
-  presence: f32,    // 0..1: eases in while the cursor is over the page
+  presence: f32,    // 0..2: eases in while the cursor is over the page, times the Cursor setting
   stir: f32,        // 0..1: how fast the cursor has been moving lately
 }
 @group(0) @binding(0) var<uniform> params: Params;
@@ -18,7 +18,7 @@ fn curtain(p: vec2f, offset: f32, height: f32, t: f32, cursor: vec2f) -> f32 {
   let column = exp(-(p.x - cursor.x) * (p.x - cursor.x) * 3.0) * params.presence;
   let ripple = 0.35 + 0.3 * params.stir * column;
   let wave = ripple * fbmSimplex3d(vec3f(p.x * 0.6 + offset, offset, t * 0.5), 3, 2.0, 0.5);
-  let base = mix(height, cursor.y, column * 0.45);
+  let base = mix(height, cursor.y, min(column * 0.45, 0.85));
   let y = p.y - (base + wave);
   // Sharp lower edge, long fade upward, like real aurora.
   let body = select(exp(-y * y * 60.0), exp(-y * 2.2), y > 0.0);

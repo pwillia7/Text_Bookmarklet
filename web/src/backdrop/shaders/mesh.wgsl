@@ -8,7 +8,7 @@ struct Params {
   time: f32,
   intensity: f32,
   pointer: vec2f,   // cursor in uv (0..1, top-left origin)
-  presence: f32,    // 0..1: eases in while the cursor is over the page
+  presence: f32,    // 0..2: eases in while the cursor is over the page, times the Cursor setting
   stir: f32,        // 0..1: how fast the cursor has been moving lately
 }
 @group(0) @binding(0) var<uniform> params: Params;
@@ -25,7 +25,7 @@ fn blob(p: vec2f, center: vec2f, radius: f32) -> f32 {
   var p = screen;
   // The cursor bulges the paint like a lens; moving it fast bulges more.
   let near = falloff(p, cursor, 0.55) * params.presence;
-  p -= (p - cursor) * near * (0.45 + 0.35 * params.stir);
+  p -= (p - cursor) * min(near * (0.45 + 0.35 * params.stir), 0.85);
   // Gentle warp so the fields read as paint, not circles.
   p += 0.18 * vec2f(simplex3d(vec3f(p * 0.9, t)), simplex3d(vec3f(p * 0.9 + 7.3, t)));
 
@@ -38,6 +38,6 @@ fn blob(p: vec2f, center: vec2f, radius: f32) -> f32 {
   col = mix(col, lin(params.c2), blob(p, b, 1.0) * params.intensity);
   col = mix(col, lin(params.c3), blob(p, c, 0.8) * params.intensity * 0.85);
   // A soft glow of the lightest accent follows the cursor.
-  col = mix(col, lin(params.c3), blob(screen, cursor, 0.45) * params.presence * params.intensity * (0.4 + 0.3 * params.stir));
+  col = mix(col, lin(params.c3), clamp(blob(screen, cursor, 0.45) * params.presence * params.intensity * (0.4 + 0.3 * params.stir), 0.0, 0.9));
   return finish(col, uv, params.resolution);
 }

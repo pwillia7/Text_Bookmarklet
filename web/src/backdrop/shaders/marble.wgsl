@@ -8,7 +8,7 @@ struct Params {
   time: f32,
   intensity: f32,
   pointer: vec2f,   // cursor in uv (0..1, top-left origin)
-  presence: f32,    // 0..1: eases in while the cursor is over the page
+  presence: f32,    // 0..2: eases in while the cursor is over the page, times the Cursor setting
   stir: f32,        // 0..1: how fast the cursor has been moving lately
 }
 @group(0) @binding(0) var<uniform> params: Params;
