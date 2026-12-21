@@ -13,6 +13,8 @@ const palettes = {
   forest: ['#1c1b1a', '#1c4c2d', '#429155', '#b69ad2'],
 };
 const W = 440, H = 280;
+// ?cursor=2 previews the Cursor slider at 200%.
+const CURSOR = +(new URLSearchParams(location.search).get('cursor') || 1);
 window.results = [];
 try {
   const gpu = await init();
@@ -25,7 +27,7 @@ try {
       const fx = effect(gpu, src);
       const [c0, c1, c2, c3] = pal.map(hex);
       const withCursor = name.endsWith('+cursor');
-      fx.set({ params: { c0, c1, c2, c3, resolution: [W, H], time: 37, intensity: 0.7, pointer: [0.62, 0.42], presence: withCursor ? 1 : 0, stir: withCursor ? 0.6 : 0 } });
+      fx.set({ params: { c0, c1, c2, c3, resolution: [W, H], time: 37, intensity: 0.7, pointer: [0.62, 0.42], presence: withCursor ? CURSOR : 0, stir: withCursor ? 0.6 : 0 } });
       frame(gpu, (f) => f.pass(t, fx));
       const px = await t.color.read({ mipLevel: 0, region: 'all' });
       const c = document.createElement('canvas'); c.width = W; c.height = H; c.title = pname + ' ' + name;

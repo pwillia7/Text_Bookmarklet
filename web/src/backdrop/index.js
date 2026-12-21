@@ -4,7 +4,7 @@
 // fall back to a static CSS gradient in the same palette. The animation runs at
 // a capped frame rate, stops while the tab is hidden, and freezes when the user
 // prefers reduced motion or turns animation off. While animating, the
-// patterns also react to the cursor (unless that's turned off).
+// patterns also react to the cursor, as strongly as the Cursor setting says.
 
 import meshShader from './shaders/mesh.wgsl';
 import auroraShader from './shaders/aurora.wgsl';
@@ -35,7 +35,7 @@ export const DEFAULTS = Object.freeze({
     intensity: 0.7,    // 0 to 1, how strongly the accents show over the base color
     paper: 0.82,       // 0.4 to 1, opacity of the note surfaces over the background
     animate: true,
-    pointer: true      // react to the cursor
+    reaction: 1        // 0 to 2, how strongly the pattern reacts to the cursor (0 = not at all)
 });
 
 // Settings saved before Contours was replaced by Bokeh.
@@ -191,7 +191,7 @@ async function render() {
     lastTick = performance.now();
 
     // A frozen background still ticks a few times a second so it keeps up with resizes.
-    const followCursor = animating && settings.pointer;
+    const followCursor = animating && settings.reaction > 0;
     if (!followCursor) {
         cursor.presence = 0;
         cursor.stir = 0;
@@ -210,7 +210,7 @@ async function render() {
                 time: elapsed + 20,
                 intensity: settings.intensity,
                 pointer: [cursor.x, cursor.y],
-                presence: cursor.presence,
+                presence: cursor.presence * settings.reaction,
                 stir: cursor.stir
             }
         });
@@ -261,6 +261,8 @@ function sanitize(p) {
     const intensity = num(p.intensity, 0, 1); if (intensity !== undefined) out.intensity = intensity;
     const paper = num(p.paper, 0.4, 1); if (paper !== undefined) out.paper = paper;
     if (typeof p.animate === 'boolean') out.animate = p.animate;
-    if (typeof p.pointer === 'boolean') out.pointer = p.pointer;
+    const reaction = num(p.reaction, 0, 2); if (reaction !== undefined) out.reaction = reaction;
+    // Saved before the Cursor slider replaced the "React to cursor" checkbox.
+    if (p.pointer === false) out.reaction = 0;
     return out;
 }

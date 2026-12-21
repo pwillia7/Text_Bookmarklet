@@ -61,7 +61,7 @@ You can also set:
 - **Strength**
 - **Note opacity**: how much background shows through the notes
 - **Animate**
-- **React to cursor**: Mesh bulges around the cursor, Aurora bends toward it, Marble swirls, and Bokeh discs grow and drift aside. Faster movement makes it stronger
+- **Cursor**: how strongly the background reacts to the cursor, from Off to 200%. Mesh bulges around the cursor, Aurora bends toward it, Marble swirls, and Bokeh discs grow and drift aside. Faster movement makes it stronger
 
 The backgrounds are fragment shaders in `src/backdrop/shaders/`, run with [vgpu](https://vgpu.sh) on WebGPU. They render at 1× pixel density and 30 fps, stop while the tab is hidden, and hold still (ignoring the cursor) when your system asks for reduced motion or animation is off. vgpu only loads once you turn a background on. In browsers without WebGPU, the background is a still CSS gradient in the same colors.
 

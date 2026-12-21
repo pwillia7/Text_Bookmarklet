@@ -9,7 +9,7 @@ struct Params {
   time: f32,
   intensity: f32,
   pointer: vec2f,   // cursor in uv (0..1, top-left origin)
-  presence: f32,    // 0..1: eases in while the cursor is over the page
+  presence: f32,    // 0..2: eases in while the cursor is over the page, times the Cursor setting
   stir: f32,        // 0..1: how fast the cursor has been moving lately
 }
 @group(0) @binding(0) var<uniform> params: Params;
@@ -43,9 +43,11 @@ fn layer(col: vec3f, p: vec2f, cursor: vec2f, scale: f32, seed: f32, drift: f32,
       // Where the disc sits on screen, to measure how close the cursor is.
       let screenCenter = (center + shift) / scale;
       let near = falloff(screenCenter, cursor, 0.7) * params.presence;
+      // Capped so a disc never outgrows the 3x3 cells searched around a pixel.
+      let shape = min(near, 1.2);
       let away = screenCenter - cursor;
-      center += away / max(length(away), 1e-3) * near * (0.25 + 0.35 * params.stir) * 0.5;
-      radius *= 1.0 + 0.55 * near;
+      center += away / max(length(away), 1e-3) * shape * (0.25 + 0.35 * params.stir) * 0.45;
+      radius *= 1.0 + 0.45 * shape;
 
       let d = length(q - center);
       let disc = 1.0 - smoothstep(radius * (1.0 - soft), radius, d);
@@ -71,6 +73,6 @@ fn layer(col: vec3f, p: vec2f, cursor: vec2f, scale: f32, seed: f32, drift: f32,
   col = layer(col, p, cursor, 2.1, 2.0, 0.09, 0.4, 0.42 * k);
   col = layer(col, p, cursor, 3.4, 3.0, 0.14, 0.25, 0.5 * k);
   // A soft light where the cursor is, like a lamp just out of frame.
-  col = mix(col, lin(params.c3), falloff(p, cursor, 0.35) * params.presence * (0.25 + 0.2 * params.stir) * k);
+  col = mix(col, lin(params.c3), clamp(falloff(p, cursor, 0.35) * params.presence * (0.25 + 0.2 * params.stir) * k, 0.0, 0.8));
   return finish(col, uv, params.resolution);
 }
