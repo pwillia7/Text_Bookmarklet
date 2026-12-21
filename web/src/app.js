@@ -1,4 +1,5 @@
 import { readSnapshot, writeSnapshot, onRemoteSave, requestPersistence } from './storage.js';
+import { initEditor, loadNote, ensureLine, serializeNote, noteToText, notePreview } from './editor/index.js';
 import { initBackdrop, getBackdrop, setBackdrop, refreshBackdropColors, backdropUsesGpu, STYLES as BACKDROP_STYLES, PALETTES as BACKDROP_PALETTES, DEFAULTS as BACKDROP_DEFAULTS } from './backdrop/index.js';
 
 function svgEl(tag, attrs) {
@@ -159,12 +160,7 @@ function savePaneContent() {
         if (contentDiv && entryId !== undefined) {
             var entryIndex = entries.findIndex(entry => entry.id.toString() === entryId);
             if (entryIndex !== -1) {
-                var clone = contentDiv.cloneNode(true);
-                clone.querySelectorAll('input[type="checkbox"]').forEach(checkbox => {
-                    var textNode = document.createTextNode(checkbox.checked ? '[x]' : '[ ]');
-                    checkbox.parentNode.replaceChild(textNode, checkbox);
-                });
-                entries[entryIndex].content = clone.innerHTML;
+                entries[entryIndex].content = serializeNote(contentDiv);
                 updateEntryPreview(entries[entryIndex]);
             }
         }
@@ -279,11 +275,7 @@ function loadEntries() {
 }
 
 function ensureDivWrapper(contentEditableDiv) {
-    if (!contentEditableDiv) return;
-    var htmlContent = contentEditableDiv.innerHTML.trim();
-    if (htmlContent === "" || htmlContent === "<br>") {
-        contentEditableDiv.innerHTML = "<div><br></div>";
-    }
+    if (contentEditableDiv) ensureLine(contentEditableDiv);
 }
 
 function addNewEntry(title) {
@@ -310,13 +302,7 @@ function reorderEntries(sourceIndex, targetIndex) {
 }
 
 function getContentPreview(html) {
-    if (!html) return '';
-    var tempDiv = document.createElement('div');
-    tempDiv.innerHTML = html;
-    tempDiv.querySelectorAll('div, p, li, br').forEach(function(el) {
-        el.before(' ');
-    });
-    var text = (tempDiv.textContent || '').replace(/\[[ x]\]/g, '').replace(/\s+/g, ' ').trim();
+    var text = notePreview(html);
     if (!text) return '';
     return text.length > 80 ? text.slice(0, 80) + '\u2026' : text;
 }
@@ -968,17 +954,7 @@ function exportEntryAsText(entry) {
         downloadFile((entry.title || 'schedule') + '.txt', scheduleAsText(entry));
         return;
     }
-    var tempDiv = document.createElement("div");
-    tempDiv.innerHTML = entry.content;
-    tempDiv.querySelectorAll('div').forEach(div => {
-        var checkbox = div.querySelector('input[type="checkbox"]');
-        if (checkbox) {
-            div.insertAdjacentText('afterbegin', checkbox.checked ? '[x] ' : '[ ] ');
-        }
-        div.appendChild(document.createTextNode('\n'));
-    });
-    var plainText = tempDiv.textContent || tempDiv.innerText || "";
-    plainText = plainText.replace(/&nbsp;/g, ' ');
+    var plainText = noteToText(entry.content);
     var title = entry.title || 'note';
     var blob = new Blob([plainText], {type: 'text/plain;charset=utf-8'});
     var a = document.createElement('a');
@@ -1096,7 +1072,7 @@ function createPane(entry, entryId) {
     contentDiv.setAttribute('role', 'textbox');
     contentDiv.setAttribute('aria-multiline', 'true');
     contentDiv.setAttribute('aria-label', entry.title);
-    contentDiv.innerHTML = entry.content.replace(/\[ \]/g, '<input type="checkbox">').replace(/\[x\]/g, '<input type="checkbox" checked>');
+    loadNote(contentDiv, entry.content);
     pane.appendChild(contentDiv);
 
     applyPageColor(pane, entry.contentBackgroundColor);
@@ -1153,127 +1129,6 @@ function toggleSidebar() {
     }
     var collapsed = document.body.classList.toggle('sidebar-collapsed');
     if (!collapsed) collapseButton.focus();
-}
-
-var BULLET = '\u2022';
-var pendingListKind = null;
-
-function placeCaret(node, offset) {
-    var range = document.createRange();
-    range.setStart(node, offset);
-    range.collapse(true);
-    var sel = window.getSelection();
-    sel.removeAllRanges();
-    sel.addRange(range);
-}
-
-function getCaretLine(editable) {
-    var sel = window.getSelection();
-    if (!sel.rangeCount) return null;
-    var node = sel.anchorNode;
-    if (!node || node === editable || !editable.contains(node)) return null;
-    while (node.parentNode !== editable) node = node.parentNode;
-    return node.nodeType === Node.ELEMENT_NODE ? node : null;
-}
-
-function lineKind(line) {
-    var first = line.firstChild;
-    if (!first) return null;
-    if (first.nodeName === 'INPUT' && first.type === 'checkbox') return 'check';
-    if (first.nodeType === Node.TEXT_NODE && /^\u2022[ \u00a0]/.test(first.data)) return 'bullet';
-    return null;
-}
-
-function lineIsEmptyItem(line, kind) {
-    var text = kind === 'bullet' ? line.textContent.slice(2) : line.textContent;
-    return !text.replace(/[\s\u00a0]/g, '');
-}
-
-function autoFormatLine(editable) {
-    var line = getCaretLine(editable);
-    if (!line) return;
-    var first = line.firstChild;
-    var sel = window.getSelection();
-    if (first && lineKind(line) === 'check' && first.nextSibling && first.nextSibling.nodeType === Node.TEXT_NODE) {
-        var after = first.nextSibling;
-        var mark = after.data.match(/^[ \u00a0]*\[([ \u00a0xX])\][ \u00a0]/);
-        if (mark) {
-            var offset = sel.anchorNode === after ? sel.anchorOffset : after.data.length;
-            first.checked = mark[1] === 'x' || mark[1] === 'X';
-            after.data = '\u00a0' + after.data.slice(mark[0].length);
-            placeCaret(after, Math.max(1, offset - mark[0].length + 1));
-        }
-        return;
-    }
-    if (!first || first.nodeType !== Node.TEXT_NODE) return;
-    var caret = sel.anchorNode === first ? sel.anchorOffset : first.data.length;
-    var box = first.data.match(/^\[([ \u00a0xX])\][ \u00a0]/);
-    if (box) {
-        var checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        checkbox.checked = box[1] === 'x' || box[1] === 'X';
-        first.data = '\u00a0' + first.data.slice(4);
-        line.insertBefore(checkbox, first);
-        placeCaret(first, Math.max(1, caret - 3));
-    } else if (/^[*-][ \u00a0]/.test(first.data)) {
-        first.data = BULLET + '\u00a0' + first.data.slice(2);
-        placeCaret(first, Math.min(caret, first.data.length));
-    }
-}
-
-function continueList(editable, kind) {
-    var line = getCaretLine(editable);
-    if (!line || lineKind(line)) return;
-    if (line.childNodes.length === 1 && line.firstChild.nodeName === 'BR') {
-        line.removeChild(line.firstChild);
-    }
-    var first = line.firstChild;
-    if (kind === 'check') {
-        var checkbox = document.createElement('input');
-        checkbox.type = 'checkbox';
-        var space;
-        if (first && first.nodeType === Node.TEXT_NODE) {
-            first.data = '\u00a0' + first.data;
-            space = first;
-        } else {
-            space = document.createTextNode('\u00a0');
-            line.insertBefore(space, first);
-        }
-        line.insertBefore(checkbox, space);
-        placeCaret(space, 1);
-    } else {
-        var marker;
-        if (first && first.nodeType === Node.TEXT_NODE) {
-            first.data = BULLET + '\u00a0' + first.data;
-            marker = first;
-        } else {
-            marker = document.createTextNode(BULLET + '\u00a0');
-            line.insertBefore(marker, first);
-        }
-        placeCaret(marker, 2);
-    }
-}
-
-function moveCheckboxLine(currentDiv, siblingDiv, direction) {
-    var movedDiv;
-    if (direction === "ArrowUp") {
-        currentDiv.parentNode.insertBefore(currentDiv, siblingDiv);
-        movedDiv = currentDiv;
-    } else {
-        var nextSibling = siblingDiv.nextElementSibling;
-        currentDiv.parentNode.insertBefore(currentDiv, nextSibling);
-        movedDiv = currentDiv;
-    }
-    return movedDiv;
-}
-
-function setCursorToEnd(div) {
-    var range = document.createRange();
-    var sel = window.getSelection();
-    range.selectNodeContents(div);
-    range.collapse(false);
-    sel.removeAllRanges();
-    sel.addRange(range);
 }
 
 var SNAP_MIN = 15;
@@ -2455,10 +2310,12 @@ function showHelpOverlay() {
         ['Backups', ['Back up saves every note to a file. Restore loads that file again, including backups made with the bookmarklet.']],
         ['Rename', ['Click the title of the open note, or double-click a note in the list.']],
         ['Schedules', ['Click ', kbd('Schedule'), ' to plan a day. Type events like ', kbd('9:30 Standup'), ', ', kbd('2-3pm Gym'), ' or ', kbd('Lunch at 12 for 1h'), ' and press ', kbd('Enter'), '; paste several lines to add them all. Drag an event to move it, drag its bottom edge to resize, and click or drag on empty time to add one. Events starting now pop up a reminder while this tab is open.']],
-        ['Lists', ['Start a line with ', kbd('[ ]'), ' or ', kbd('[x]'), ' and a space for a checkbox, or ', kbd('*'), ' or ', kbd('-'), ' and a space for a bullet. ', kbd('Enter'), ' adds the next item; ', kbd('Enter'), ' on an empty item ends the list. ', kbd('Ctrl'), ' ', kbd('\u2191'), ' / ', kbd('\u2193'), ' moves a checkbox line.']],
+        ['Lists', ['Start a line with ', kbd('[ ]'), ' or ', kbd('[]'), ' and a space for a checkbox (', kbd('[x]'), ' for a ticked one), or ', kbd('*'), ' or ', kbd('-'), ' and a space for a bullet. ', kbd('Enter'), ' adds the next item; ', kbd('Enter'), ' on an empty item ends the list. ', kbd('Tab'), ' and ', kbd('Shift'), ' ', kbd('Tab'), ' move an item, or every selected line, in and out. ', kbd('Ctrl'), ' ', kbd('\u2191'), ' / ', kbd('\u2193'), ' moves a checkbox line.']],
+        ['Formatting', ['Start a line with ', kbd('#'), ', ', kbd('##'), ' or ', kbd('###'), ' and a space for a heading, or ', kbd('>'), ' and a space for a quote. Type ', kbd('**bold**'), ', ', kbd('*italic*'), ' or ', kbd('~~strikethrough~~'), ', or select text and press ', kbd('Ctrl'), ' ', kbd('B'), ', ', kbd('Ctrl'), ' ', kbd('I'), ' or ', kbd('Ctrl'), ' ', kbd('Shift'), ' ', kbd('X'), '. Press ', kbd('Backspace'), ' straight after a shortcut to undo it, or at the start of a line to remove its formatting. Pasted text keeps bold, links, headings and lists but not the source\u2019s fonts and colors.']],
+        ['Links', ['Web addresses become links when you type a space after one or paste it. Paste a link over selected text to link that text. ', kbd('Ctrl'), '-click a link to open it.']],
         ['Arrange', ['Drag notes in the list to reorder them. Drag one onto the editor to open it side by side, and drag a pane\u2019s title to move it.']],
         ['Colors', ['Click the dot beside a title to set the note\u2019s label and page color.']],
-        ['Export', ['The page icon beside a title saves that note as a .txt file.']],
+        ['Export', ['The page icon beside a title saves that note as a .txt file, with headings, quotes, bold, italic, strikethrough and links written in markdown.']],
         ['Appearance', ['The palette button at the bottom of the list changes the theme and the background. Your choices are saved with your notes.']],
         ['Focus', [kbd('Ctrl'), ' ', kbd('\\'), ' hides or shows the notes list.']]
     ];
@@ -2603,19 +2460,7 @@ entryContent.addEventListener('drop', function(event) {
     }
 });
 
-entryContent.addEventListener('input', function(event) {
-    var editable = event.target.closest('.content-editable');
-    if (editable) {
-        ensureDivWrapper(editable);
-        if (event.inputType === 'insertParagraph' && pendingListKind) {
-            continueList(editable, pendingListKind);
-        } else if (event.inputType === 'insertText') {
-            autoFormatLine(editable);
-        }
-        pendingListKind = null;
-        savePaneContent();
-    }
-});
+initEditor(entryContent, { onChange: savePaneContent });
 
 entryList.ondragover = function(event) {
     event.preventDefault();
@@ -2640,48 +2485,6 @@ document.addEventListener('keydown', function(e) {
         closeDrawer();
     }
 });
-
-entryContent.addEventListener('keydown', function(e) {
-    if (e.target.closest && !e.target.closest('.content-editable')) return;
-    if (e.ctrlKey && (e.key === "ArrowUp" || e.key === "ArrowDown")) {
-        var selection = window.getSelection();
-        if (selection.rangeCount === 0) return;
-        var range = selection.getRangeAt(0);
-        var currentNode = range.startContainer;
-        var currentElement = currentNode.nodeType === Node.ELEMENT_NODE ? currentNode : currentNode.parentElement;
-        var isCheckboxLine = currentElement.nodeName === "INPUT" || (currentElement.nodeName === "DIV" && currentElement.querySelector('input[type="checkbox"]'));
-        if (!isCheckboxLine) return;
-        var currentDiv = currentElement.nodeName === "INPUT" ? currentElement : currentElement.closest('div');
-        var siblingDiv = e.key === "ArrowUp" ? currentDiv.previousElementSibling : currentDiv.nextElementSibling;
-        if (siblingDiv && (siblingDiv.querySelector('input[type="checkbox"]') || siblingDiv.nodeName === "INPUT")) {
-            e.preventDefault();
-            var movedDiv = moveCheckboxLine(currentDiv, siblingDiv, e.key);
-            setCursorToEnd(movedDiv);
-        }
-    }
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
-        pendingListKind = null;
-        var editable = e.target.closest('.content-editable');
-        var line = editable && getCaretLine(editable);
-        var kind = line && lineKind(line);
-        if (kind) {
-            if (lineIsEmptyItem(line, kind)) {
-                e.preventDefault();
-                line.innerHTML = '<br>';
-                placeCaret(line, 0);
-                savePaneContent();
-            } else {
-                pendingListKind = kind;
-            }
-        }
-    }
-    if (e.key === 'Tab') {
-        e.preventDefault();
-        document.execCommand('insertHTML', false, '&nbsp;&nbsp;&nbsp;&nbsp;');
-    }
-});
-
-document.execCommand('defaultParagraphSeparator', false, 'div');
 
 initBackdrop(document.getElementById('backdrop'), themePalette);
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refreshBackdropColors);
