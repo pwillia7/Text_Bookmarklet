@@ -770,6 +770,14 @@ function showThemePopover(anchor) {
     animateRow.appendChild(document.createTextNode('Animate'));
     details.appendChild(animateRow);
 
+    var pointerRow = el('label', 'backdrop-toggle');
+    var pointer = document.createElement('input');
+    pointer.type = 'checkbox';
+    pointer.onchange = function() { update({ pointer: pointer.checked }); };
+    pointerRow.appendChild(pointer);
+    pointerRow.appendChild(document.createTextNode('React to cursor'));
+    details.appendChild(pointerRow);
+
     var bgNote = el('p', 'theme-note');
     details.appendChild(bgNote);
     bgCol.appendChild(details);
@@ -789,8 +797,10 @@ function showThemePopover(anchor) {
         });
         syncSliders.forEach(function(sync) { sync(settings); });
         animate.checked = settings.animate;
+        pointer.checked = settings.pointer;
         details.classList.toggle('is-disabled', settings.style === 'none');
         details.querySelectorAll('button, input').forEach(function(c) { c.disabled = settings.style === 'none'; });
+        pointer.disabled = settings.style === 'none' || !settings.animate || settings.speed === 0;
         var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         bgNote.textContent = !backdropUsesGpu()
             ? 'This browser can\u2019t run WebGPU, so you\u2019ll see a still version of the background.'
@@ -2316,7 +2326,7 @@ function showHelpOverlay() {
         ['Arrange', ['Drag notes in the list to reorder them. Drag one onto the editor to open it side by side, and drag a pane\u2019s title to move it.']],
         ['Colors', ['Click the dot beside a title to set the note\u2019s label and page color.']],
         ['Export', ['The page icon beside a title saves that note as a .txt file, with headings, quotes, bold, italic, strikethrough and links written in markdown.']],
-        ['Appearance', ['The palette button at the bottom of the list changes the theme and the background. Your choices are saved with your notes.']],
+        ['Appearance', ['The palette button at the bottom of the list changes the theme and the background. Backgrounds can follow your cursor; turn off React to cursor if you\u2019d rather they didn\u2019t. Your choices are saved with your notes.']],
         ['Focus', [kbd('Ctrl'), ' ', kbd('\\'), ' hides or shows the notes list.']]
     ];
     tips.forEach(function(tip) {

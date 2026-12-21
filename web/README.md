@@ -52,7 +52,7 @@ Click the palette button at the bottom of the notes list. Next to the themes you
 - **Mesh**: soft color fields drifting around the screen
 - **Aurora**: rippling curtains of light
 - **Marble**: ink folded into water
-- **Contours**: a slowly shifting topographic map
+- **Bokeh**: soft out-of-focus discs of light drifting upward
 
 You can also set:
 
@@ -61,8 +61,9 @@ You can also set:
 - **Strength**
 - **Note opacity**: how much background shows through the notes
 - **Animate**
+- **React to cursor**: Mesh bulges around the cursor, Aurora bends toward it, Marble swirls, and Bokeh discs grow and drift aside. Faster movement makes it stronger
 
-The backgrounds are fragment shaders in `src/backdrop/shaders/`, run with [vgpu](https://vgpu.sh) on WebGPU. They render at 1× pixel density and 30 fps, stop while the tab is hidden, and hold still when your system asks for reduced motion. vgpu only loads once you turn a background on. In browsers without WebGPU, the background is a still CSS gradient in the same colors.
+The backgrounds are fragment shaders in `src/backdrop/shaders/`, run with [vgpu](https://vgpu.sh) on WebGPU. They render at 1× pixel density and 30 fps, stop while the tab is hidden, and hold still (ignoring the cursor) when your system asks for reduced motion or animation is off. vgpu only loads once you turn a background on. In browsers without WebGPU, the background is a still CSS gradient in the same colors.
 
 ## Development
 

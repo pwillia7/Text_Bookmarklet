@@ -4,7 +4,7 @@ import { init, effect, target, frame } from 'vgpu';
 import mesh from './src/backdrop/shaders/mesh.wgsl';
 import aurora from './src/backdrop/shaders/aurora.wgsl';
 import marble from './src/backdrop/shaders/marble.wgsl';
-import contours from './src/backdrop/shaders/contours.wgsl';
+import bokeh from './src/backdrop/shaders/bokeh.wgsl';
 const hex = (h) => { const n = parseInt(h.slice(1), 16); return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255, 1]; };
 const palettes = {
   ocean: ['#0b2233', '#0f5e7a', '#2bb3b1', '#a8e6cf'],
@@ -20,14 +20,21 @@ try {
   const t = target(gpu, { size: [W, H], format: 'rgba8unorm' });
   for (const [pname, pal] of Object.entries(palettes)) {
     const row = document.createElement('div'); row.style.display = 'flex'; document.getElementById('out').appendChild(row);
-    for (const [name, src] of Object.entries({ mesh, aurora, marble, contours })) {
+    // Each shader twice: without the cursor, then with it at the marked spot.
+    for (const [name, src] of Object.entries({ mesh, aurora, marble, bokeh }).flatMap(([n, s]) => [[n, s], [n + '+cursor', s]])) {
       const fx = effect(gpu, src);
       const [c0, c1, c2, c3] = pal.map(hex);
-      fx.set({ params: { c0, c1, c2, c3, resolution: [W, H], time: 37, intensity: 0.7 } });
+      const withCursor = name.endsWith('+cursor');
+      fx.set({ params: { c0, c1, c2, c3, resolution: [W, H], time: 37, intensity: 0.7, pointer: [0.62, 0.42], presence: withCursor ? 1 : 0, stir: withCursor ? 0.6 : 0 } });
       frame(gpu, (f) => f.pass(t, fx));
       const px = await t.color.read({ mipLevel: 0, region: 'all' });
       const c = document.createElement('canvas'); c.width = W; c.height = H; c.title = pname + ' ' + name;
       c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(px.buffer ?? px, px.byteOffset ?? 0, W * H * 4), W, H), 0, 0);
+      if (withCursor) {
+        const g = c.getContext('2d');
+        g.strokeStyle = 'rgba(255,0,0,0.8)';
+        g.beginPath(); g.arc(0.62 * W, 0.42 * H, 4, 0, Math.PI * 2); g.stroke();
+      }
       row.appendChild(c);
       fx.dispose();
       window.results.push(pname + '/' + name + ' ok');
