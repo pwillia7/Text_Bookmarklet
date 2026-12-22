@@ -310,8 +310,16 @@ fn deskAlbedo(p: vec2f) -> vec3f {
       let a = vnoise(p * 0.0016 + vec2f(3.1, 7.7));
       let b = vnoise(p * 0.0022 + vec2f(11.0, 1.3));
       let sweep = mix(1.04, 0.9, uv.y);
-      let pool = smoothstep(0.45, 0.95, a) * 0.22 + smoothstep(0.5, 1.0, b) * 0.14;
-      return mix(base * sweep, scene.accent.rgb, pool);
+      // Warm and cool pools of light on the sweep; the theme's accent joins
+      // in only when it is a colour rather than near-black or grey.
+      let acc = scene.accent.rgb;
+      let sat = max(acc.r, max(acc.g, acc.b)) - min(acc.r, min(acc.g, acc.b));
+      let warm = mix(base * vec3f(1.16, 1.0, 0.8), acc * 1.4, clamp(sat * 2.5, 0.0, 0.8));
+      let cool = base * vec3f(0.82, 0.96, 1.16);
+      var c = base * sweep;
+      c = mix(c, warm, smoothstep(0.45, 0.95, a) * 0.55);
+      c = mix(c, cool, smoothstep(0.5, 1.0, b) * 0.45);
+      return c;
     }
     case 2u: /* MAT_ANALOG */ {
       let speck = hash21(p * 1.0) - 0.5;
@@ -372,13 +380,17 @@ fn shadePaper(p: vec2f, t: Top, s: Surf, h: f32, slopeIn: vec2f, lm: vec4f) -> v
   let local = p - s.rect.xy + vec2f(f32(t.baseId) * 137.0, 0.0);
   var albedo = sheetAlbedo(s, t.baseKind);
   // Fibres: two elongated noises at different angles, and the paper's tooth.
-  let f1 = vnoise(rot(local, 0.35) * vec2f(0.5, 0.055));
-  let f2 = vnoise(rot(local, -1.1) * vec2f(0.06, 0.45));
+  let f1 = vnoise(rot(local, 0.35) * vec2f(0.32, 0.085));
+  let f2 = vnoise(rot(local, -1.1) * vec2f(0.09, 0.3));
+  let cloud = vnoise(local * 0.018);
   let tooth = noised(local * 0.8);
   let dark = scene.shelf.w;
-  let amp = mix(0.05, 0.16, dark);
-  albedo *= 1.0 + amp * ((f1 + f2) * 0.5 - 0.5) + 0.02 * (tooth.x - 0.5);
-  let slope = slopeIn + tooth.yz * 0.8 * 0.045;
+  let amp = mix(0.035, 0.12, dark);
+  albedo *= 1.0 + amp * ((f1 + f2) * 0.5 - 0.5) + 0.025 * (cloud - 0.5) + 0.02 * (tooth.x - 0.5);
+  // A sheet is a fraction of a millimetre thick: its edge is a faint rim
+  // catching or missing the lamp, never a bevel. Cap the tilt at ~30 degrees.
+  let m = length(slopeIn);
+  let slope = slopeIn * min(1.0, 0.55 / max(m, 1e-4)) + tooth.yz * 0.8 * 0.045;
   let n = normalFrom(slope);
   let li = lightAt(p, h, lm.r, lm.g);
   var c = diffuse(albedo, n, li, 0.32);
@@ -443,7 +455,7 @@ fn shadeAnalog(p: vec2f, t: Top, s: Surf, h: f32, slope: vec2f, lm: vec4f) -> ve
   if (metal) {
     // Brushed aluminium, grained along x.
     let streak = vnoise(vec2f(local.x * 0.012, local.y * 1.7)) * 0.6 + vnoise(vec2f(local.x * 0.05, local.y * 6.0)) * 0.4;
-    var albedo = scene.shelf.rgb * (0.86 + 0.28 * streak);
+    var albedo = scene.shelf.rgb * (0.93 + 0.14 * streak);
     var nslope = slope;
     if (t.keyCov > 0.5) {
       // The floor of a recessed well is darker than the face around it.
@@ -451,7 +463,8 @@ fn shadeAnalog(p: vec2f, t: Top, s: Surf, h: f32, slope: vec2f, lm: vec4f) -> ve
     }
     let n = normalFrom(nslope + vec2f(0.0, (streak - 0.5) * 0.05));
     c = diffuse(albedo, n, li, 0.0);
-    c += brushed(n, li, 0.07, 0.5) * (0.6 + 0.8 * streak) * lm.r;
+    // A soft anisotropic sheen, broken up by the grain: satin, not chrome.
+    c += brushed(n, li, 0.16, 0.6) * (0.25 + 0.35 * streak) * lm.r;
   } else {
     // Graphite plate: fine anodised grain, a satin sheen.
     let grain = hash21(p * 1.0) - 0.5;

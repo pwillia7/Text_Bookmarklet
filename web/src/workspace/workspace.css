@@ -12,6 +12,20 @@
    popovers stay HTML and CSS.
    ------------------------------------------------------------------ */
 
+/* ---------- Appearance popover: the Material controls ---------- */
+
+.material-details {
+    margin: -6px 0 14px;
+}
+
+.material-light {
+    margin-bottom: 6px;
+}
+
+.material-details .theme-note {
+    padding: 4px 0 0;
+}
+
 /* ---------- Pane boundaries (all modes) ---------- */
 
 .pane-divider {

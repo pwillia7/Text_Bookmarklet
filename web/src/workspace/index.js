@@ -32,6 +32,8 @@ export const DEFAULTS = Object.freeze({
 });
 
 const urlMaterial = new URLSearchParams(location.search).get('material');
+// With ?capture=1 (headless testing) the packed surface records are exposed for inspection.
+const debugRecords = new URLSearchParams(location.search).get('capture') === '1';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const darkQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
@@ -204,9 +206,10 @@ function sceneValues(viewport, count, dpr, tierName) {
     if (!palette) palette = readPalette();
     const pal = palette;
     const light = LIGHTS.find((l) => l.id === settings.light) || LIGHTS[0];
-    // A lamp tinted, not coloured: mostly white with the temperature's cast.
+    // A lamp tinted, not coloured: mostly white with a quarter of the
+    // temperature's cast, so theme colours survive under it.
     const bb = blackBody(light.kelvin);
-    const tinted = bb.map((c) => 0.5 + 0.5 * c);
+    const tinted = bb.map((c) => 0.76 + 0.24 * c);
     const lum = luminance(tinted);
     const colour = tinted.map((c) => c / lum);
     // Normalise so a flat surface at the pool's centre receives exactly 1:
@@ -285,6 +288,7 @@ const provider = {
         const due = backdropOn && now - lastDraw >= 1000 / BACKDROP_FPS - 4;
         const tracked = tracker.step(dt, { preset: preset(), activePane, reduced, viewport });
         const moving = tracked.moving || lightMoving || paneMoving;
+        if (debugRecords) window.__moving = { tracked: tracked.moving, light: lightMoving, panes: paneMoving, focus: focusSpring.value, lamp: [lamp.x, lamp.y, lamp.z].map(Math.round) };
 
         let backdropAnimating = false;
         if (!dirty && !moving && !due) {
@@ -307,6 +311,7 @@ const provider = {
         });
         lastDraw = now;
         dirty = false;
+        if (debugRecords) window.__records = Array.from({ length: tracked.count }, (_, i) => Array.from(tracked.data.subarray(i * 20, i * 20 + 8)).map((v) => Math.round(v * 10) / 10));
         if (!gpuDrawn) {
             gpuDrawn = true;
             applyCss();

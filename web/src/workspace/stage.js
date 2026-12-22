@@ -29,6 +29,7 @@ let classicSize = null;
 // real one. Never used otherwise.
 const captureMode = new URLSearchParams(location.search).get('capture') === '1';
 let capture = null; // { target, canvas, ctx, busy, size }
+let captureInflight = false;
 
 function captureTarget(size) {
     if (!capture) {
@@ -49,8 +50,13 @@ function captureTarget(size) {
 }
 
 async function captureRead() {
-    if (!capture || capture.busy) return;
+    if (!capture) return;
+    if (capture.busy) {
+        capture.pending = true;
+        return;
+    }
     capture.busy = true;
+    capture.pending = false;
     try {
         const device = gs.gpu.gpu;
         const [w, h] = capture.size;
@@ -82,6 +88,8 @@ async function captureRead() {
     } finally {
         capture.busy = false;
     }
+    // A frame drawn while this one was being read: read again, so the last frame always shows.
+    if (capture.pending) captureRead();
 }
 
 // Frame-time health: if animated frames run slow, step down once.
@@ -189,10 +197,20 @@ function tick(now) {
     let again = false;
     let backdropDelay = 0;
     try {
+        if (matOn && captureMode && captureInflight) {
+            // No swapchain throttles offscreen frames: wait for the last one.
+            requestRender();
+            return;
+        }
         if (matOn) {
             const out = captureMode ? captureOutput() : output;
             const result = material.frame({ gs, output: out, dt, now, sizeFor });
-            if (captureMode && result.drew) captureRead();
+            if (captureMode && result.drew) {
+                window.__frames = (window.__frames || 0) + 1;
+                captureInflight = true;
+                gs.gpu.gpu.queue.onSubmittedWorkDone().then(() => { captureInflight = false; });
+                captureRead().catch((e) => console.error('capture failed', e));
+            }
             again = result.moving;
             if (result.backdropAnimating) backdropDelay = 1000 / result.fps;
             recordHealth(dt, result.moving || result.backdropAnimating);
