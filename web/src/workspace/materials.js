@@ -12,7 +12,8 @@ export const MATERIALS = [
     { id: 'paper', name: 'Paper', gpu: 0 },
     { id: 'glass', name: 'Glass', gpu: 1 },
     { id: 'analog', name: 'Analog', gpu: 2 },
-    { id: 'retro', name: 'Retro', gpu: 3 }
+    { id: 'retro', name: 'Retro', gpu: 3 },
+    { id: 'eink', name: 'E-ink', gpu: 4 }
 ];
 
 export const LIGHTS = [
@@ -28,7 +29,9 @@ const SPRINGS = {
     // The instrument is precise: critically damped, no bounce anywhere.
     analog: { lift: { stiffness: 320, damping: 36 }, hover: { stiffness: 420, damping: 41 }, press: { stiffness: 1100, damping: 66 }, rect: { stiffness: 300, damping: 35 } },
     // Plastic keys snap down and spring back with a click of overshoot.
-    retro: { lift: { stiffness: 260, damping: 24 }, hover: { stiffness: 380, damping: 32 }, press: { stiffness: 1500, damping: 30 }, rect: { stiffness: 260, damping: 25 } }
+    retro: { lift: { stiffness: 260, damping: 24 }, hover: { stiffness: 380, damping: 32 }, press: { stiffness: 1500, damping: 30 }, rect: { stiffness: 260, damping: 25 } },
+    // An e-ink panel doesn't animate: things are simply where they are next.
+    eink: { lift: { stiffness: 1600, damping: 80 }, hover: { stiffness: 1600, damping: 80 }, press: { stiffness: 1600, damping: 80 }, rect: { stiffness: 1600, damping: 80 } }
 };
 
 export const PRESETS = {
@@ -84,6 +87,21 @@ export const PRESETS = {
         key: { radius: 7, bevel: 4.5, elevation: (hover, press) => 6.5 + 0.8 * hover - 4.6 * press },
         ghost: 28,
         gap: 12
+    },
+    eink: {
+        lampRadius: 900,     // an even front light: no shadows to speak of
+        lampHeight: 1600,
+        ambient: 0.6,
+        focusFloor: [0.55, 0.62], // focus dims the front light outside the pool, gently
+        springs: SPRINGS.eink,
+        slab: { radius: 0, elevation: 0.5, bevel: 0.6 },
+        drawerElevation: 6,
+        sheet: { radius: 2, elevation: 0.7, active: 0, bevel: 0.6, curl: 0 },
+        strips: false,
+        key: { radius: 4, bevel: 0.5, elevation: () => 0 },
+        ghost: 5,
+        gap: 10,
+        still: true          // backgrounds become a still, dithered print
     }
 };
 

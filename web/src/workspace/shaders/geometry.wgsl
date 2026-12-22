@@ -22,6 +22,7 @@ const MAT_PAPER: u32 = 0u;
 const MAT_GLASS: u32 = 1u;
 const MAT_ANALOG: u32 = 2u;
 const MAT_RETRO: u32 = 3u;
+const MAT_EINK: u32 = 4u;
 
 export struct Surf {
   rect: vec4f,   // centre.xy, half size.xy (viewport CSS px)
@@ -48,7 +49,8 @@ export struct Scene {
   accent: vec4f,      // linear accent, w: device px per CSS px in the shade pass
   ink: vec4f,         // linear ink, w: unused
   neck: vec4f,        // glass surface tension: centre xy, strength (px), reach (px)
-  quality: vec4f,     // x: 1 high / 0 low, y: refraction px, z: frost 0..1, w: unused
+  quality: vec4f,     // x: 1 high / 0 low, y: refraction px, z: frost 0..1, w: e-ink refresh progress (0 or 1 = none)
+  flash: vec4f,       // e-ink refresh region: centre xy, half-size xy (CSS px)
 }
 
 // A shape sampled at one point.

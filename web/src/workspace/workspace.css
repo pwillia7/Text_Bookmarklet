@@ -270,7 +270,8 @@ html[data-material="glass"]:not(.gpu-material) .sidebar {
 
 /* ---------- Analog: always dark graphite and brushed metal ---------- */
 
-html[data-material="analog"] {
+/* :root[...] so the material's palette outranks :root[data-theme] themes. */
+:root[data-material="analog"] {
     --sheet-r: 5px;
     --mat-gap: 12px;
     --paper: #1e2023;
@@ -424,6 +425,144 @@ html[data-material="retro"] .sidebar-footer {
 html[data-material="retro"] .pane-title-actions,
 html[data-material="analog"] .pane-title-actions {
     gap: 6px;
+}
+
+/* ---------- E-ink: a matte, monochrome panel that holds still ---------- */
+
+:root[data-material="eink"] {
+    --sheet-r: 2px;
+    --mat-gap: 10px;
+    --paper: #efeee9;
+    --shelf: #e8e7e1;
+    --desk: #dcdbd5;
+    --surface: #f3f2ed;
+    --selected: #e1e0da;
+    --ink: #161616;
+    --muted: #55544f;
+    --faint: #9b9a94;
+    --line: #c6c5bf;
+    --accent: #1e1e1e;
+    --accent-ink: #f2f1ec;
+    --mat-accent: #1e1e1e;
+    --hover: rgba(0, 0, 0, 0.05);
+    --accent-soft: rgba(0, 0, 0, 0.06);
+    --shadow-row: none;
+    --shadow-float: 0 0 0 1px var(--ink);
+    color-scheme: light;
+}
+
+/* Dark: the inverted mode e-readers offer. */
+@media (prefers-color-scheme: dark) {
+    :root[data-material="eink"]:not([data-theme]),
+    :root[data-material="eink"][data-theme="blank"] {
+        --paper: #1e1e1d;
+        --shelf: #1a1a19;
+        --desk: #121212;
+        --surface: #252524;
+        --selected: #2b2b2a;
+        --ink: #e4e3dd;
+        --muted: #a4a39d;
+        --faint: #63625e;
+        --line: #3b3b39;
+        --accent: #dddcd6;
+        --accent-ink: #151515;
+        --mat-accent: #dddcd6;
+        --hover: rgba(255, 255, 255, 0.06);
+        --accent-soft: rgba(255, 255, 255, 0.07);
+        color-scheme: dark;
+    }
+}
+
+:root[data-material="eink"][data-theme="walnut"],
+:root[data-material="eink"][data-theme="forest"] {
+    --paper: #1e1e1d;
+    --shelf: #1a1a19;
+    --desk: #121212;
+    --surface: #252524;
+    --selected: #2b2b2a;
+    --ink: #e4e3dd;
+    --muted: #a4a39d;
+    --faint: #63625e;
+    --line: #3b3b39;
+    --accent: #dddcd6;
+    --accent-ink: #151515;
+    --mat-accent: #dddcd6;
+    --hover: rgba(255, 255, 255, 0.06);
+    --accent-soft: rgba(255, 255, 255, 0.07);
+    color-scheme: dark;
+}
+
+/* Nothing eases or fades: the next state simply appears. */
+:root[data-material="eink"] *,
+:root[data-material="eink"] *::before,
+:root[data-material="eink"] *::after {
+    transition: none !important;
+}
+
+/* Structure is drawn with rules, as on a printed page. */
+html[data-material="eink"] .entry-pane {
+    border: 1px solid var(--line);
+}
+
+html[data-material="eink"] .sidebar {
+    border-right: 1px solid var(--line);
+}
+
+html[data-material="eink"] .pane-title {
+    position: relative;
+    border-bottom: 1px solid var(--line);
+}
+
+/* The note you're in is marked by a heavier rule under its title. */
+html[data-material="eink"] .is-active-pane > .pane-title::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--ink);
+}
+
+html[data-material="eink"] .entry-item.active {
+    box-shadow: inset 0 0 0 1px var(--ink);
+}
+
+/* Buttons are outlined under the pointer and invert while pressed. */
+html[data-material="eink"] .sidebar-header > .icon-btn,
+html[data-material="eink"] .new-row > button,
+html[data-material="eink"] .sidebar-footer > button,
+html[data-material="eink"] .pane-title-actions > .icon-btn {
+    border: 1px solid transparent;
+    border-radius: 4px;
+}
+
+html[data-material="eink"] .sidebar-header > .icon-btn:hover,
+html[data-material="eink"] .new-row > button:hover,
+html[data-material="eink"] .sidebar-footer > button:hover,
+html[data-material="eink"] .pane-title-actions > .icon-btn:hover {
+    border-color: var(--ink);
+}
+
+html[data-material="eink"] .sidebar-header > .icon-btn:active,
+html[data-material="eink"] .new-row > button:active,
+html[data-material="eink"] .sidebar-footer > button:active,
+html[data-material="eink"] .pane-title-actions > .icon-btn:active {
+    background: var(--ink) !important;
+    color: var(--paper) !important;
+}
+
+html[data-material="eink"]:not(.gpu-material) .entry-pane:not(.has-page-color) {
+    background: var(--paper);
+}
+
+html[data-material="eink"]:not(.gpu-material) .sidebar {
+    background: var(--shelf);
+}
+
+/* Page colours on a colour e-paper panel: muted. */
+html[data-material="eink"]:not(.gpu-material) .entry-pane.has-page-color {
+    filter: saturate(0.35);
 }
 
 /* ---------- GPU mode: the canvas paints these surfaces ---------- */

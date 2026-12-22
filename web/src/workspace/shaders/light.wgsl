@@ -28,6 +28,7 @@ const MAT_PAPER: u32 = 0u;
 const MAT_GLASS: u32 = 1u;
 const MAT_ANALOG: u32 = 2u;
 const MAT_RETRO: u32 = 3u;
+const MAT_EINK: u32 = 4u;
 
 
 @group(0) @binding(0) var<storage, read> surfs: array<Surf>;

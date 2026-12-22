@@ -34,6 +34,7 @@ const MAT_PAPER: u32 = 0u;
 const MAT_GLASS: u32 = 1u;
 const MAT_ANALOG: u32 = 2u;
 const MAT_RETRO: u32 = 3u;
+const MAT_EINK: u32 = 4u;
 
 
 @group(0) @binding(0) var<storage, read> surfs: array<Surf>;
@@ -293,7 +294,11 @@ fn floorSample(uv: vec2f) -> vec3f {
 
 fn deskAlbedo(p: vec2f) -> vec3f {
   if (scene.desk.w > 0.5) {
-    return floorSample(p / scene.size);
+    let f = floorSample(p / scene.size);
+    if (scene.material == MAT_EINK) {
+      return einkDither(f, p);
+    }
+    return f;
   }
   let base = scene.desk.rgb;
   switch scene.material {
@@ -326,11 +331,29 @@ fn deskAlbedo(p: vec2f) -> vec3f {
       let mottle = vnoise(p * 0.02) - 0.5;
       return base * (1.0 + 0.12 * speck + 0.08 * mottle);
     }
+    case 4u: /* MAT_EINK */ {
+      return base * (1.0 + 0.03 * (hash21(floor(p * 0.75)) - 0.5));
+    }
     default: {
       let n = vnoise(p * 0.75) - 0.5;
       return base * (1.0 + 0.04 * n);
     }
   }
+}
+
+// A background as an e-ink panel shows it: grey levels between ink and
+// paper, ordered (Bayer 4x4) dithering, desaturated to a faint colour.
+fn einkDither(c: vec3f, p: vec2f) -> vec3f {
+  let l = dot(c, vec3f(0.2126, 0.7152, 0.0722));
+  let ip = vec2u(vec2i(floor(p)) & vec2i(3));
+  var bayer = array<f32, 16>(0.0, 8.0, 2.0, 10.0, 12.0, 4.0, 14.0, 6.0, 3.0, 11.0, 1.0, 9.0, 15.0, 7.0, 13.0, 5.0);
+  let th = (bayer[ip.y * 4u + ip.x] + 0.5) / 16.0 - 0.5;
+  let levels = 5.0;
+  // Keep it light: a panel shows backgrounds as a pale print, not a photo.
+  let v = clamp(0.55 + 0.45 * pow(l, 0.6), 0.0, 1.0);
+  let q = clamp(floor(v * (levels - 1.0) + 0.5 + th) / (levels - 1.0), 0.0, 1.0);
+  let grey = mix(scene.ink.rgb, scene.desk.rgb, q);
+  return mix(grey, grey * (c / max(l, 0.02)), 0.12);
 }
 
 fn deskBump(p: vec2f) -> vec2f {
@@ -396,6 +419,38 @@ fn shadePaper(p: vec2f, t: Top, s: Surf, h: f32, slopeIn: vec2f, lm: vec4f) -> v
   var c = diffuse(albedo, n, li, 0.32);
   c += blinn(n, li, 10.0) * 0.012;
   return c;
+}
+
+fn shadeEink(p: vec2f, t: Top, s: Surf, h: f32, lm: vec4f) -> vec3f {
+  var albedo = sheetAlbedo(s, t.baseKind);
+  // Colour e-paper: page colours keep only a little of their saturation.
+  let l = dot(albedo, vec3f(0.2126, 0.7152, 0.0722));
+  albedo = mix(vec3f(l), albedo, 0.3);
+  // Microcapsule grain, a little over a pixel across.
+  albedo *= 1.0 + 0.028 * (hash21(floor(p * 0.75) + vec2f(17.0, 3.0)) - 0.5);
+  // A flat, matte panel under an even front light: no highlights, and the
+  // shadow map only darkens a hairline where surfaces meet.
+  let li = lightAt(p, h, mix(1.0, lm.r, 0.4), mix(1.0, lm.g, 0.5));
+  return diffuse(albedo, vec3f(0.0, 0.0, 1.0), li, 0.6);
+}
+
+// The e-ink refresh: the region goes to ink, then to white, then shows the
+// new content. Drawn under the text, so the text vanishes into the dark
+// phase like a real panel's.
+fn einkRefresh(c: vec3f, p: vec2f) -> vec3f {
+  let k = scene.quality.w;
+  if (scene.material != MAT_EINK || k <= 0.0 || k >= 1.0) {
+    return c;
+  }
+  let q = abs(p - scene.flash.xy) - scene.flash.zw;
+  if (max(q.x, q.y) > 0.0) {
+    return c;
+  }
+  let dark = smoothstep(0.0, 0.06, k) * (1.0 - smoothstep(0.3, 0.38, k));
+  let bright = smoothstep(0.3, 0.38, k) * (1.0 - smoothstep(0.6, 1.0, k));
+  var out = mix(c, scene.paper.rgb * 1.04, bright);
+  out = mix(out, scene.ink.rgb, dark * 0.9);
+  return out;
 }
 
 fn backdropBehind(p: vec2f) -> vec3f {
@@ -556,9 +611,10 @@ fn tone(x: vec3f) -> vec3f {
       case 0u: /* MAT_PAPER */ { c = shadePaper(p, t, s, h, slope, lm); }
       case 1u: /* MAT_GLASS */ { c = shadeGlass(p, t, s, h, slope, lm, -t.base.d); }
       case 2u: /* MAT_ANALOG */ { c = shadeAnalog(p, t, s, h, slope, lm); }
+      case 4u: /* MAT_EINK */ { c = shadeEink(p, t, s, h, lm); }
       default: { c = shadeRetro(p, t, s, h, slope, lm); }
     }
-    if (scene.desk.w > 0.5 && mat != MAT_GLASS) {
+    if (scene.desk.w > 0.5 && mat != MAT_GLASS && mat != MAT_EINK) {
       // Over a moving background, a sheet can let some of it through.
       let behind = backdropBehind(p);
       c = mix(behind, c, scene.paper.w);
@@ -566,6 +622,7 @@ fn tone(x: vec3f) -> vec3f {
     color = mix(color, c, cov);
   }
 
+  color = einkRefresh(color, p);
   var out = linearToSrgb3(tone(max(color, vec3f(0.0))));
   let noise = pcg2d(bitcast<vec2u>(vec2i(position.xy)));
   out += ((f32(noise.x & 0xffffu) + f32(noise.y & 0xffffu)) / 65535.0 - 1.0) / 255.0;
