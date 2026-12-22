@@ -234,8 +234,6 @@ function sceneValues(viewport, count, dpr, tierName) {
         if (max - min < 0.12 || max < 0.12) accent = [1.0, 0.42, 0.06];
     }
     const focusAmount = focusSpring.value;
-    const floor = p.focusFloor || (pal.dark ? [0.2, 0.3] : [0.3, 0.42]);
-    const fl = paneDynamics.flash;
     return {
         size: viewport,
         count,
@@ -243,42 +241,15 @@ function sceneValues(viewport, count, dpr, tierName) {
         lamp: [lamp.x, lamp.y, lamp.z, p.lampRadius],
         lampColor: [colour[0] * gain, colour[1] * gain, colour[2] * gain, amb],
         pool: [pool.x, pool.y, pool.rx, pool.ry],
-        focus: [Math.max(0, Math.min(1.2, focusAmount)), 220, floor[0], floor[1]],
+        focus: [Math.max(0, Math.min(1.2, focusAmount)), 220, pal.dark ? 0.2 : 0.3, pal.dark ? 0.3 : 0.42],
         desk: [...pal.desk, bd ? 1 : 0],
         paper: [...pal.paper, bd ? (glass ? 1 : bdSettings.paper) : 1],
         shelf: [...pal.shelf, pal.dark ? 1 : 0],
         accent: [...accent, dpr],
         ink: [...pal.ink, 0],
         neck: [neck.x, neck.y, neck.strength, neck.reach],
-        quality: [tierName === 'high' ? 1 : 0, glass ? (tierName === 'high' ? 7 : 5) : 0, frost, fl.t < 1 ? fl.t : 0],
-        flash: fl.rect
+        quality: [tierName === 'high' ? 1 : 0, glass ? (tierName === 'high' ? 7 : 5) : 0, frost, 0]
     };
-}
-
-// ------------------------------------------------------------ e-ink refresh
-
-// The refresh lasts about a third of a second; see einkRefresh in shade.wgsl.
-const FLASH_SECONDS = 0.34;
-
-function stepFlash(dt) {
-    const fl = paneDynamics.flash;
-    if (fl.t >= 1) return false;
-    fl.t = Math.min(1, fl.t + Math.min(dt, 1 / 30) / FLASH_SECONDS);
-    return true;
-}
-
-// The whole screen redraws when the layout changes at once: entering or
-// leaving focus mode, switching to E-ink.
-function refreshScreen() {
-    refreshRegion({ left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight });
-}
-
-export function refreshRegion(box) {
-    if (settings.id !== 'eink' || reducedMotion.matches || !gpuDrawn) return;
-    const fl = paneDynamics.flash;
-    fl.rect = [(box.left + box.right) / 2, (box.top + box.bottom) / 2, (box.right - box.left) / 2, (box.bottom - box.top) / 2];
-    fl.t = 0;
-    onChange();
 }
 
 // ------------------------------------------------------------ the frame
@@ -311,28 +282,25 @@ const provider = {
         }
         const reduced = reducedMotion.matches;
         const paneMoving = paneDynamics.step(dt, preset(), reduced);
-        const flashing = stepFlash(dt);
         const lightMoving = stepLight(dt, viewport, reduced);
         const style = backdropStyle();
         const backdropOn = style !== 'none';
-        // E-ink holds the background still: it changes only when the page redraws.
-        const backdropLive = backdropOn && !preset().still;
-        const due = backdropLive && now - lastDraw >= 1000 / BACKDROP_FPS - 4;
+        const due = backdropOn && now - lastDraw >= 1000 / BACKDROP_FPS - 4;
         const tracked = tracker.step(dt, { preset: preset(), activePane, reduced, viewport });
-        const moving = tracked.moving || lightMoving || paneMoving || flashing;
+        const moving = tracked.moving || lightMoving || paneMoving;
         if (debugRecords) window.__moving = { tracked: tracked.moving, light: lightMoving, panes: paneMoving, focus: focusSpring.value, lamp: [lamp.x, lamp.y, lamp.z].map(Math.round) };
 
         let backdropAnimating = false;
         if (!dirty && !moving && !due) {
             // Only the background is moving and it is not due yet.
-            return { moving: false, drew: false, backdropAnimating: backdropLive, fps: BACKDROP_FPS };
+            return { moving: false, drew: false, backdropAnimating: backdropOn, fps: BACKDROP_FPS };
         }
         let bd = null;
         if (backdropOn) {
             const floorSize = [Math.max(1, Math.round(viewport[0] * tier.floor)), Math.max(1, Math.round(viewport[1] * tier.floor))];
             const bdDt = lastDraw ? Math.min((now - lastDraw) / 1000, 0.1) : dt;
             bd = backdropFrame(gs, bdDt, floorSize);
-            backdropAnimating = !!(bd && bd.animating) && backdropLive;
+            backdropAnimating = !!(bd && bd.animating);
         }
         const values = sceneValues(viewport, tracked.count, dpr, tierName);
         // The light map depends on the surfaces, the lamp and the material only.
@@ -377,26 +345,6 @@ export function initMaterial() {
         if (pane) setActivePane(pane);
     }, true);
     document.addEventListener('selectionchange', trackCaret);
-    // A page turn: opening, closing or rearranging notes redraws the note area.
-    const editor = document.getElementById('entry-content');
-    const isPage = (n) => n.nodeType === 1 && (n.classList.contains('entry-pane') || n.classList.contains('split-horizontal') || n.classList.contains('empty-state'));
-    new MutationObserver((records) => {
-        if (settings.id !== 'eink') return;
-        for (const r of records) {
-            if (Array.from(r.addedNodes).some(isPage) || Array.from(r.removedNodes).some(isPage)) {
-                refreshRegion(editor.getBoundingClientRect());
-                return;
-            }
-        }
-    }).observe(editor, { childList: true, subtree: true });
-    let wasFocus = document.body.classList.contains('sidebar-collapsed');
-    new MutationObserver(() => {
-        const focus = document.body.classList.contains('sidebar-collapsed');
-        if (focus !== wasFocus) {
-            wasFocus = focus;
-            refreshScreen();
-        }
-    }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
     reducedMotion.addEventListener('change', onChange);
     darkQuery.addEventListener('change', () => {
         palette = null;
@@ -426,7 +374,6 @@ export function setMaterial(partial, restoring) {
     settings = next;
     if (changed && renderer) renderer.invalidateLight();
     applyCss();
-    if (changed && !restoring) refreshScreen();
     onChange();
     return getMaterial();
 }

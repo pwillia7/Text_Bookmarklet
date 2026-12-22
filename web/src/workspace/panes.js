@@ -31,8 +31,6 @@ const animations = new Set();   // objects with step(dt) -> boolean (still movin
 // State the GPU reads: the glass surface tension at the boundary being held.
 export const paneDynamics = {
     neck: { x: 0, y: 0, strength: 0, reach: 120 },
-    // E-ink refresh: progress 0..1 (1 = idle) over a region [cx, cy, hx, hy].
-    flash: { t: 1, rect: [0, 0, 0, 0] },
     busy: false,
     // Called by the workspace frame; the work itself happens in tick().
     step() {
@@ -46,11 +44,6 @@ function material() {
 
 function preset() {
     return PRESETS[material()] || PRESETS.paper;
-}
-
-// E-ink doesn't move things: layout changes happen at once, with a refresh.
-function still() {
-    return material() === 'eink' || reducedMotion.matches;
 }
 
 function cfg(name) {
@@ -289,7 +282,7 @@ function rectsOf(list) {
 // Springs each element from its old box to its new one. `mutate` changes
 // the DOM; elements that are new after it can be given a `from` box.
 function animateLayout(list, before, mutate, opts) {
-    if (!material() || still()) {
+    if (!material() || reducedMotion.matches) {
         mutate();
         return;
     }
@@ -354,7 +347,7 @@ export function animateReorder(mutate) {
 export function animateClose(pane, done) {
     const others = allPanes().filter((p) => p !== pane);
     const before = rectsOf(others);
-    if (material() && !still()) {
+    if (material() && !reducedMotion.matches) {
         const box = pane.getBoundingClientRect();
         const ghost = pane.cloneNode(true);
         ghost.classList.add('pane-departing');
@@ -451,7 +444,7 @@ function onDragStart(e) {
             const vx = (d.px - d.lastPx) / Math.max(dt, 1e-3);
             d.lastPx = d.px;
             d.vx = d.vx * 0.8 + vx * 0.2;
-            const tilt = reduced || d.ended || material() === 'eink' ? 0 : Math.max(-4, Math.min(4, d.vx * 0.006));
+            const tilt = reduced || d.ended ? 0 : Math.max(-4, Math.min(4, d.vx * 0.006));
             m = stepSpring(d.tilt, tilt, dt, cfg('lift')) || m;
             m = stepSpring(d.lift, d.ended ? 0 : 1, dt, cfg('lift')) || m;
             m = stepSpring(d.alpha, d.ended ? 0 : 1, dt, { stiffness: 160, damping: 26 }) || m;
@@ -589,15 +582,7 @@ export function takeDropIndex() {
 // After a dropped note's pane is in the DOM: it settles from where the
 // ghost was into its place, and the panes it displaced slide over.
 export function settleNewPane(pane, displaced, displacedRects) {
-    if (!pane || still()) {
-        if (drag) {
-            drag.dropped = true;
-            drag.ended = true;
-            drag.alpha.value = 0;
-            drag.ghost.style.opacity = '0';
-        }
-        return;
-    }
+    if (!pane) return;
     if (displaced) displaced.forEach((p, i) => { if (p !== pane) flip(p, displacedRects[i], 0.05); });
     if (!drag || !material() || reducedMotion.matches) return;
     const g = drag.ghost.getBoundingClientRect();

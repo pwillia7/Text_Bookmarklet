@@ -756,7 +756,6 @@ function showThemePopover(anchor) {
         materialNote.textContent = m.id === 'off' ? '' : !materialUsesGpu()
             ? 'This browser can\u2019t run WebGPU, so you\u2019ll see a simpler version of the material.'
             : m.id === 'analog' ? 'Analog is always dark. Focus mode (Ctrl+\\) gathers the light onto the note you\u2019re in.'
-            : m.id === 'eink' ? 'E-ink holds still: nothing animates, the page refreshes when it changes, and backgrounds become a still print. Focus mode (Ctrl+\\) dims the front light around your note.'
             : 'Focus mode (Ctrl+\\) gathers the light onto the note you\u2019re in.';
         materialNote.hidden = !materialNote.textContent;
     }

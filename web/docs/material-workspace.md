@@ -116,22 +116,9 @@ Each preset in `materials.js` sets lamp size and height, ambient, springs per in
 | Motion | light, floaty lift (k 170, c 15); sheets bow when a boundary is dragged quickly | heavy, slight overshoot; panes reach for each other at a held boundary | critically damped everywhere | stiff keys that snap down and spring back |
 | Desk | felt blotter | studio sweep with warm and cool pools (plus the accent if it is a real colour) | speckled graphite | stippled case |
 
-E-ink is described separately below, because it mostly removes things.
-
 Materials keep the colour themes. Paper, Glass and Retro read `--paper`, `--shelf`, `--accent` and `--ink`, so the themes still apply. Paper and Retro adjust a few theme colours in `workspace.css` to suit the material. Analog is always dark, uses the theme's accent when it is vivid, and amber otherwise.
 
 With an animated background on, the background becomes the desk. Paper and Retro sheets let it through by **Note opacity**, and glass frosts over it (Note opacity sets the frost). With backgrounds off, each material has its own procedural desk.
-
-### E-ink
-
-E-ink is the opposite of the other four: almost nothing to render and nothing that moves, which makes it the cheapest material and probably the most readable.
-
-- **Look**: matte e-paper greys with near-black ink, a fine microcapsule grain, no highlights (flat normal, wrapped diffuse), and a light so broad (radius 900) that shadows shrink to hairlines. Structure comes from CSS rules: a 1 px outline around panes and the list, a rule under each title, and a 2 px ink rule under the title of the note you are in. Page colours keep 30% of their saturation, like colour e-paper. Dark schemes and the dark themes get the inverted mode e-readers offer. It is monochrome on every theme.
-- **No motion**: springs are stiff and critically damped, FLIP and drop animations are skipped, the drag ghost doesn't tilt, CSS transitions are off, and an animated background is drawn only when the page redraws, as a still 5-level Bayer-dithered greyscale print.
-- **Refresh flash**: when notes open, close or move (a `MutationObserver` on `#entry-content` watching for panes), the note area goes to ink and then white over 0.34 s before showing the new layout, like a panel's full refresh. Entering or leaving focus mode, or switching to E-ink, refreshes the whole screen. The flash is drawn under the text, so text vanishes into the dark phase as it would on a real panel. It is one flash per change, never repeated, and skipped entirely with reduced motion. Region and progress are the `flash` field and `quality.w` of the scene uniform.
-- **Buttons** are flat. They get an ink outline under the pointer and invert while pressed (CSS).
-- **Focus** dims the front light outside the pool to about 55–60% (gentler than the other materials).
-- **Idle**: after a refresh nothing draws, even with a background on.
 
 ## Fluid split panes
 

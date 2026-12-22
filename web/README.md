@@ -75,7 +75,6 @@ In the same Appearance popover, **Material** turns the interface into a lit desk
 - **Glass**: frosted panes with polished bevels that refract what lies behind them; neighbouring panes pull toward each other where you hold their boundary
 - **Analog**: graphite plates in a brushed-metal instrument, recessed controls, engraved lines and an indicator lamp on the note you are in. Always dark
 - **Retro**: warm beige moulded plastic, raised keycaps with real travel, notes as recessed label inserts
-- **E-ink**: a matte, monochrome panel under an even front light. Nothing animates: the page flashes once to refresh when notes open, close or move, or when you enter focus mode. Backgrounds become a still, dithered print, and buttons invert while pressed. Follows your light or dark setting (dark is the inverted mode e-readers have)
 - **Classic**: the app as it was
 
 **Light** picks a warm desk lamp or a cooler studio light. In focus mode (Ctrl+\\) the light gathers into a pool on the note you are in and the rest of the room dims. **In focus, light follows your writing** lets the pool follow the paragraph you're writing. It moves only after you pause, and only when you move a few lines.
@@ -85,7 +84,7 @@ Panes can now be resized by dragging the boundary between them. The boundary als
 Text is always real HTML on top of the rendering, so editing, selection, spellcheck and screen readers work as before.
 
 - Turn it off: choose **Classic**, or add `?material=off` to the address.
-- Try a material for one visit: `?material=glass` (or `paper`, `analog`, `retro`, `eink`).
+- Try a material for one visit: `?material=glass` (or `paper`, `analog`, `retro`).
 - Force the CSS versions, without WebGPU: `?gpu=0`. Browsers without WebGPU get these automatically.
 - Force a quality tier: `?quality=low` or `?quality=high`.
 

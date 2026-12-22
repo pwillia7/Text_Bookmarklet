@@ -31,7 +31,7 @@ export function createRenderer(gs) {
     const scene = vgpu.uniforms(gpu, {
         size: [1, 1], count: 0, material: 0,
         lamp: zero, lampColor: zero, pool: zero, focus: zero, desk: zero, paper: zero,
-        shelf: zero, accent: zero, ink: zero, neck: zero, quality: zero, flash: zero
+        shelf: zero, accent: zero, ink: zero, neck: zero, quality: zero
     });
     const samp = vgpu.sampler(gpu, { minFilter: 'linear', magFilter: 'linear', addressModeU: 'clamp-to-edge', addressModeV: 'clamp-to-edge' });
     const lightTarget = vgpu.target(gpu, { size: [1, 1], format: 'rgba8unorm', label: 'workspace-light' });
