@@ -437,13 +437,26 @@ fn shadeGlass(p: vec2f, t: Top, s: Surf, h: f32, slope: vec2f, lm: vec4f, inside
   let fres = pow(clamp(1.0 - n.z, 0.0, 1.0), 2.2);
   let env = mix(vec3f(1.0, 1.0, 1.02) * (0.35 + 0.65 * li.amb), scene.desk.rgb * 0.6, clamp(0.5 + 0.5 * n.y, 0.0, 1.0));
   c = mix(c, env, clamp(fres * 1.4, 0.0, 0.55));
-  // The lamp's highlight on the polished bevel, and a faint broad sheen.
-  c += blinn(n, li, 260.0) * 0.5 * lm.r;
+  // The lamp's highlight, only on the polished bevel: on the flat face it
+  // would be a hotspot right under the text. A faint broad sheen remains.
+  let rim = smoothstep(0.02, 0.12, 1.0 - n.z);
+  c += blinn(n, li, 260.0) * 0.5 * lm.r * rim;
   c += blinn(n, li, 18.0) * 0.012;
   // A hairline where the rim catches the lamp.
   let edge = exp(-pow((inside - 0.7) / 0.6, 2.0));
   let facing = pow(max(dot(-t.base.grad, normalize(scene.lamp.xy - p)), 0.0), 3.0);
   c += li.key * edge * (0.05 + 0.32 * facing);
+
+  // Keep text readable. Whatever the lamp or a background behind the glass
+  // does, the flat face where text sits stays close to the theme's paper
+  // brightness: never much lighter in a dark scheme (light text), never
+  // much darker in a light one (dark text). The bevel is left alone.
+  let lum = vec3f(0.2126, 0.7152, 0.0722);
+  let face = smoothstep(s.shape.w * 0.6, s.shape.w, inside);
+  let pl = dot(scene.paper.rgb, lum);
+  let cl = max(dot(c, lum), 1e-4);
+  let goal = select(max(cl, pl * 0.78), min(cl, pl * 1.5 + 0.015), scene.shelf.w > 0.5);
+  c = mix(c, c * (goal / cl), face);
   return c;
 }
 
