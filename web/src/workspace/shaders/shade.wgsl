@@ -408,9 +408,12 @@ fn backdropBehind(p: vec2f) -> vec3f {
 }
 
 fn shadeGlass(p: vec2f, t: Top, s: Surf, h: f32, slope: vec2f, lm: vec4f, inside: f32) -> vec3f {
-  let n = normalFrom(slope);
+  // Panes and the list are flat frosted sheets with no visible edge: no
+  // bevel, rim, refraction ring or edge reflection, which read as a dark
+  // border over dark backgrounds. Only raised buttons (relief) bend light
+  // and catch the lamp.
+  let n = normalFrom(t.reliefSlope);
   let li = lightAt(p, h, 1.0, lm.g);
-  // Refraction: the bevel bends what lies behind toward the rim.
   let bend = -n.xy / max(n.z, 0.25) * scene.quality.y;
   var behind = vec3f(0.0);
   if (scene.quality.x > 0.5) {
@@ -428,40 +431,24 @@ fn shadeGlass(p: vec2f, t: Top, s: Surf, h: f32, slope: vec2f, lm: vec4f, inside
     tint = mix(vec3f(1.0), scene.shelf.rgb / max(max(scene.shelf.r, max(scene.shelf.g, scene.shelf.b)), 0.05), 0.5);
   }
   // Frosted body: the glass scatters the room's light, more as frost rises.
-  // Translucent, so its bevel barely darkens when it turns from the lamp.
   let lit = li.key * (0.72 + 0.28 * max(dot(n, li.l), 0.0)) + vec3f(li.amb);
   let body = select(scene.paper.rgb, s.tint.rgb, s.tint.w > 0.5) * lit;
   let frost = scene.quality.z;
   var c = mix(behind * tint * 0.96, body, frost);
-  // The room reflected at grazing angles on the bevel: a pale window above,
-  // the desk below, both kept close to the glass's own tone so the edge
-  // reads as polished, not outlined.
-  let fres = pow(clamp(1.0 - n.z, 0.0, 1.0), 2.2);
-  let sky = mix(scene.paper.rgb, vec3f(1.0, 1.0, 1.02), 0.45);
-  let floorTone = mix(scene.paper.rgb, scene.desk.rgb, 0.4);
-  let env = mix(sky, floorTone, clamp(0.5 + 0.5 * n.y, 0.0, 1.0));
-  c = mix(c, env, clamp(fres * 1.2, 0.0, 0.4));
-  // The lamp's highlight, only on the polished bevel: on the flat face it
-  // would be a hotspot right under the text. A faint broad sheen remains.
-  let rim = smoothstep(0.02, 0.12, 1.0 - n.z);
-  c += blinn(n, li, 260.0) * 0.5 * lm.r * rim;
-  c += blinn(n, li, 18.0) * 0.012;
-  // A hairline where the rim catches the lamp.
-  let edge = exp(-pow((inside - 0.7) / 0.6, 2.0));
-  let facing = pow(max(dot(-t.base.grad, normalize(scene.lamp.xy - p)), 0.0), 3.0);
-  c += li.key * edge * (0.05 + 0.32 * facing);
+  // Buttons: the lamp's highlight on their curved tops, and a faint broad sheen.
+  let bead = smoothstep(0.02, 0.12, 1.0 - n.z);
+  c += blinn(n, li, 260.0) * 0.5 * lm.r * bead;
+  c += blinn(n, li, 18.0) * 0.012 * bead;
 
   // Keep text readable. Whatever the lamp or a background behind the glass
-  // does, the flat face where text sits stays close to the theme's paper
-  // brightness: never much lighter in a dark scheme (light text), never
-  // much darker in a light one (dark text). The bevel is left alone.
+  // does, the glass stays close to the theme's paper brightness: never much
+  // lighter in a dark scheme (light text), never much darker in a light one
+  // (dark text). Applied right to the edge, so the edge never shows as a line.
   let lum = vec3f(0.2126, 0.7152, 0.0722);
-  let face = smoothstep(s.shape.w * 0.6, s.shape.w, inside);
   let pl = dot(scene.paper.rgb, lum);
   let cl = max(dot(c, lum), 1e-4);
   let goal = select(max(cl, pl * 0.78), min(cl, pl * 1.5 + 0.015), scene.shelf.w > 0.5);
-  c = mix(c, c * (goal / cl), face);
-  return c;
+  return c * (goal / cl);
 }
 
 fn shadeMetal(p: vec2f, t: Top, s: Surf, h: f32, slope: vec2f, lm: vec4f) -> vec3f {

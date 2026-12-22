@@ -72,7 +72,7 @@ The backgrounds are fragment shaders in `src/backdrop/shaders/`, run with [vgpu]
 In the same Appearance popover, **Material** turns the interface into a lit desk. The notes list, panes, toolbars, buttons and the boundaries between panes become physical surfaces under one lamp:
 
 - **Paper**: warm stationery sheets with fibres, a second leaf underneath, curled corners and soft shadows
-- **Glass**: frosted panes with polished bevels that refract what lies behind them; neighbouring panes pull toward each other where you hold their boundary
+- **Glass**: frosted panes with no visible edge, softly showing what lies behind them; raised buttons catch the light; neighbouring panes pull toward each other where you hold their boundary
 - **Metal**: graphite plates in a brushed-metal instrument, recessed controls, engraved lines and an indicator lamp on the note you are in. Always dark
 - **Plastic**: warm beige moulded plastic, raised keycaps with real travel, notes as recessed label inserts
 - **Classic**: the app as it was

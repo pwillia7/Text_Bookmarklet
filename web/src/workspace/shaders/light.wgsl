@@ -133,11 +133,6 @@ fn receiver(p: vec2f, count: u32) -> Receiver {
       }
       let fade = select(1.0, s.extra.w, kind == KIND_SHEET);
       vis *= 1.0 - opacity * fade * (1.0 - lit);
-      if (glass && kind != KIND_KEY) {
-        // The rounded rim focuses light into a bright band just inside the shadow's edge.
-        let band = (atQ + s.shape.w * 0.55) / max(s.shape.w * 0.35, 1.0);
-        caustic += exp(-band * band) * 0.55 * smoothstep(1.0, 8.0, gap) * fade;
-      }
       // Contact darkening where the occluder meets the surface below it.
       if (here > -0.5) {
         let outside = max(here, 0.0);

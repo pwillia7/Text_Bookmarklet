@@ -27,7 +27,7 @@ Light scheme, Blank theme, three panes (two notes and a schedule), no background
 | `src/workspace/panes.js` | Resizable pane boundaries, the drag ghost and drop slot, and FLIP spring animation for opening, closing and reordering |
 | `src/workspace/dynamics.js` | Springs, exponential approach, black-body colour, CSS colour parsing |
 | `src/workspace/shaders/geometry.wgsl` | Record layout, the scene uniform, and the SDF shape of each kind of surface in each material |
-| `src/workspace/shaders/light.wgsl` | Soft shadows, contact occlusion and glass caustics |
+| `src/workspace/shaders/light.wgsl` | Soft shadows and contact occlusion |
 | `src/workspace/shaders/shade.wgsl` | Per-pixel surface selection and the four material shaders |
 | `src/workspace/workspace.css` | Material layout and palettes, the CSS rendering of each material, and the transparency in GPU mode |
 | `src/backdrop/index.js` | The animated backgrounds. They no longer own a canvas: they render on request into the stage's canvas, or into the workspace's floor |
@@ -49,7 +49,7 @@ Light scheme, Blank theme, three panes (two notes and a schedule), no background
         ▼                         one vgpu frame, one submit
   ┌───────────┐   ┌───────────────────────┐   ┌──────────────────────────────┐
   │ floor     │   │ light (cached)        │   │ shade                        │
-  │ background│──►│ shadows, AO, caustics │──►│ which surface is on top,     │──► canvas
+  │ background│──►│ shadows, AO           │──►│ which surface is on top,     │──► canvas
   │ ⅓–½ res   │   │ ⅓–½ res, only when    │   │ its normal, its material,    │   behind
   │ if enabled│   │ geometry or lamp move │   │ the shared lamp; full res    │   the page
   └───────────┘   └───────────────────────┘   └──────────────────────────────┘
@@ -88,7 +88,7 @@ A `MutationObserver` marks the list stale when panes or buttons come and go. Mut
 
 - **r: lamp visibility.** Every raised surface is an occluder. A ray from the receiver toward the lamp is projected onto the occluder's height plane (`q = p + l.xy · gap / l.z`), and the occluder's rounded-rect SDF is evaluated there. The penumbra widens with the gap and the lamp's radius (`gap · radius / distance`), which gives contact-hardening shadows without ray marching. Glass occludes only partly (0.34), and a fading sheet fades its shadow.
 - **g: ambient occlusion.** A short falloff outside each surface's edge, scaled by its height, plus the inner walls of recessed wells.
-- **b: caustics.** A band of focused light just outside the lamp-facing bevel of glass panes.
+- **b: unused.** It held glass caustics, a bright band beside each pane. They were removed with the glass edge, because together they read as an outline.
 
 The pass re-runs only when a hash of the record geometry, lamp position, material or viewport changes. Hover and press are left out of the hash because their shadow change is invisible. While you type, or while only the background animates, the shade pass reuses the cached map.
 
@@ -110,9 +110,9 @@ Each preset in `materials.js` sets lamp size and height, ambient, springs per in
 | | Paper | Glass | Metal | Plastic |
 | --- | --- | --- | --- | --- |
 | Lamp | broad (r 150): soft shadows | broadest (r 180) | small (r 80): crisp shadows, sharp highlights | medium |
-| Sheets | 2.5 px corners, raised 5 px, curled bottom corners, a second leaf underneath | 16 px corners, raised 12 px, 14 px lens bevel | graphite plate, engraved frame 11 px in, LED | recessed −3.6 px label insert |
+| Sheets | 2.5 px corners, raised 5 px, curled bottom corners, a second leaf underneath | 16 px corners, raised 12 px, no visible edge | graphite plate, engraved frame 11 px in, LED | recessed −3.6 px label insert |
 | Buttons | printed; emboss under the pointer, press in | bead up 4.5 px on hover | recessed wells that sink further when pressed | raised 6.5 px keycaps, 4.6 px travel |
-| Response to light | wrapped diffuse, fibres and tooth, faint sheen, bounce light onto the desk | frosted transmission of what's behind, refraction at the bevel, Fresnel, sharp highlight, hairline rim, caustics | brushed-metal anisotropic sheen, satin graphite, engraved lines catching the lamp | satin plastic with moulded stipple, smoother insert |
+| Response to light | wrapped diffuse, fibres and tooth, faint sheen, bounce light onto the desk | frosted transmission of what's behind, held near the paper's brightness for readability; refraction and a sharp highlight only on raised buttons | brushed-metal anisotropic sheen, satin graphite, engraved lines catching the lamp | satin plastic with moulded stipple, smoother insert |
 | Motion | light, floaty lift (k 170, c 15); sheets bow when a boundary is dragged quickly | heavy, slight overshoot; panes reach for each other at a held boundary | critically damped everywhere | stiff keys that snap down and spring back |
 | Desk | felt blotter | studio sweep with warm and cool pools (plus the accent if it is a real colour) | speckled graphite | stippled case |
 
@@ -147,7 +147,7 @@ Focus mode is the existing sidebar toggle (Ctrl+\). The workspace adds light to 
 - Other panes' text dims to 50% via CSS. Pane toolbar buttons dim and come back on hover.
 - **Follow writing** (optional): the pool moves to the line with the caret. It updates only after typing pauses (450 ms debounce), only when the caret has moved about three lines (72 px), and it eases slowly (τ 0.9 s). Nothing moves while you type.
 - **Desk lamp** (3300 K) or **Studio** (5600 K): a black-body colour mixed at 24% into white, so it casts a tint without recolouring the theme.
-- Materials answer the light in their own way: paper scatters it onto the desk, glass throws caustics and catches highlights on its bevels, and metal gets a brushed sheen and engraved lines that catch the lamp.
+- Materials answer the light in their own way: paper scatters it onto the desk, glass lets the room show through and its buttons catch highlights, and metal gets a brushed sheen and engraved lines that catch the lamp.
 
 ## Performance
 

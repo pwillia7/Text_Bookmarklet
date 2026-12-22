@@ -50,9 +50,10 @@ export const PRESETS = {
         lampHeight: 1250,
         ambient: 0.5,
         springs: SPRINGS.glass,
-        slab: { radius: 18, elevation: 10, bevel: 14 },
+        // No bevel: glass panes have no visible edge (see shadeGlass).
+        slab: { radius: 18, elevation: 10, bevel: 1 },
         drawerElevation: 26,
-        sheet: { radius: 16, elevation: 12, active: 2, bevel: 14, curl: 0 },
+        sheet: { radius: 16, elevation: 12, active: 2, bevel: 1, curl: 0 },
         strips: false,
         key: { radius: 10, bevel: 6, elevation: (hover, press) => 4.5 * hover - 1.5 * press },
         ghost: 40,
