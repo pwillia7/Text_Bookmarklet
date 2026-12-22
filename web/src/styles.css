@@ -546,6 +546,127 @@ body.sidebar-collapsed .sidebar {
     text-overflow: ellipsis;
 }
 
+/* ---------- First-run pointer to Appearance (src/hint.js) ---------- */
+
+.appearance-hint {
+    position: fixed;
+    z-index: 35;
+    width: 236px;
+    padding: 12px 12px 10px 14px;
+    border-radius: 12px;
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: var(--shadow-float);
+    font-size: 13.5px;
+    line-height: 1.45;
+    animation: hint-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+
+/* The arrow, pointing at the button. */
+.appearance-hint::after {
+    content: "";
+    position: absolute;
+    left: var(--arrow-x, 50%);
+    bottom: -6px;
+    width: 12px;
+    height: 12px;
+    margin-left: -6px;
+    background: inherit;
+    border-radius: 0 0 3px 0;
+    transform: rotate(45deg);
+}
+
+.appearance-hint.is-below::after {
+    top: -6px;
+    bottom: auto;
+    border-radius: 3px 0 0 0;
+}
+
+.appearance-hint.is-leaving {
+    opacity: 0;
+    transform: translateY(4px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.appearance-hint-text {
+    margin: 0;
+}
+
+.appearance-hint-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+    margin-top: 8px;
+}
+
+.appearance-hint-actions button {
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    color: inherit;
+}
+
+.appearance-hint-dismiss {
+    opacity: 0.75;
+}
+
+.appearance-hint-dismiss:hover {
+    opacity: 1;
+    background: color-mix(in srgb, var(--paper) 14%, transparent);
+}
+
+.appearance-hint-go {
+    background: var(--paper);
+    color: var(--ink) !important;
+}
+
+.appearance-hint-go:hover {
+    background: color-mix(in srgb, var(--paper) 88%, var(--ink));
+}
+
+.appearance-hint button:focus-visible {
+    outline: 2px solid var(--paper);
+    outline-offset: 2px;
+}
+
+/* A soft ring on the button itself while the hint is up. */
+.theme-btn.has-hint {
+    position: relative;
+    color: var(--ink);
+}
+
+.theme-btn.has-hint::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    box-shadow: 0 0 0 2px var(--ink);
+    opacity: 0.5;
+    animation: hint-ring 1.8s ease-out 3;
+    pointer-events: none;
+}
+
+@keyframes hint-in {
+    from { opacity: 0; transform: translateY(6px) scale(0.97); }
+}
+
+@keyframes hint-ring {
+    0% { opacity: 0.6; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.35); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .appearance-hint,
+    .theme-btn.has-hint::after {
+        animation: none;
+    }
+    .appearance-hint.is-leaving {
+        transition: none;
+    }
+}
+
 /* ---------- Color dots & swatches ---------- */
 
 .color-dot {

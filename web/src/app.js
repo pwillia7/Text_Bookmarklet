@@ -3,6 +3,7 @@ import { initEditor, loadNote, ensureLine, serializeNote, noteToText, notePrevie
 import { initBackdrop, getBackdrop, setBackdrop, refreshBackdropColors, backdropUsesGpu, STYLES as BACKDROP_STYLES, PALETTES as BACKDROP_PALETTES, DEFAULTS as BACKDROP_DEFAULTS } from './backdrop/index.js';
 import { initMaterial, getMaterial, setMaterial, refreshMaterialColors, materialUsesGpu, MATERIALS, LIGHTS, FONTS, DEFAULTS as MATERIAL_DEFAULTS } from './workspace/index.js';
 import { effectiveFont, fontById } from './fonts.js';
+import { initAppearanceHint, appearanceSeen } from './hint.js';
 import { initPanes, animateClose, animateReorder, settleNewPane, takeDropIndex, snapshotPanes } from './workspace/panes.js';
 
 function svgEl(tag, attrs) {
@@ -661,6 +662,7 @@ function themePalette() {
 }
 
 function showThemePopover(anchor) {
+    appearanceSeen();
     var reopen = openPopover && openPopover.anchor === anchor;
     closePopover();
     if (reopen) return;
@@ -2439,7 +2441,7 @@ function showHelpOverlay() {
         ['Arrange', ['Drag notes in the list to reorder them. Drag one onto the editor to open it side by side, and drag a pane\u2019s title to move it.']],
         ['Colors', ['Click the dot beside a title to set the note\u2019s label and page color.']],
         ['Export', ['The page icon beside a title saves that note as a .txt file, with headings, quotes, bold, italic, strikethrough and links written in markdown.']],
-        ['Appearance', ['The palette button at the bottom of the list changes the theme and the background. Backgrounds react to your cursor; the Cursor slider sets how much, or turns it off. Your choices are saved with your notes.']],
+        ['Appearance', ['The palette button at the bottom of the list changes the theme, background, material, light and font. Backgrounds react to your cursor; the Cursor slider sets how much, or turns it off. Your choices are saved with your notes.']],
         ['Focus', [kbd('Ctrl'), ' ', kbd('\\'), ' hides or shows the notes list.']]
     ];
     tips.forEach(function(tip) {
@@ -2626,6 +2628,11 @@ readSnapshot().catch(function(e) {
     }
     scheduleTick();
     requestPersistence();
+    initAppearanceHint({
+        button: themeButton,
+        firstRun: !snapshot,
+        onOpen: function() { showThemePopover(themeButton); }
+    });
 });
 
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
