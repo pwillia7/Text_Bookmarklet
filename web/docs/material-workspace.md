@@ -4,6 +4,16 @@ The material workspace renders the notes app as physical surfaces with WGSL, usi
 
 This document covers the rendering architecture, the shaders, the material system, the split-pane motion, focus lighting, performance, fallbacks and testing.
 
+## Screenshots
+
+Light scheme, Blank theme, three panes (two notes and a schedule), no background. They were rendered headless with SwiftShader at the low quality tier (1× DPR) through the `?capture=1` hook. The glass and analog shots were taken before the last tuning pass (warmer glass desk, softer brushed metal).
+
+| Paper | Glass |
+| --- | --- |
+| ![Paper](screenshots/paper-light-split.webp) | ![Glass](screenshots/glass-light-split.webp) |
+| **Analog** | **Retro** |
+| ![Analog](screenshots/analog-light-split.webp) | ![Retro](screenshots/retro-light-split.webp) |
+
 ## Files
 
 | File | What it does |
