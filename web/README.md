@@ -118,4 +118,6 @@ vercel --prod   # production (notes-web-five-blush.vercel.app)
 
 To deploy on every push, add a GitHub login connection to your Vercel account, then run `vercel git connect` here. In the project settings, keep **Root Directory** set to `web`.
 
-To deploy your own copy, run `vercel` in `web/` and accept the defaults.
+To deploy your own copy, use the button, or run `vercel` in `web/` and accept the defaults.
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fpwillia7%2FText_Bookmarklet%2Ftree%2Fmain%2Fweb&project-name=notes)

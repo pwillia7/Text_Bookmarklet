@@ -4,7 +4,26 @@ This bookmarklet allows users to take and manage notes directly within a browser
 
 ![](img/overview.png)
 
-> **Want notes that survive a restart?** Use the web app at **[notes-web-five-blush.vercel.app](https://notes-web-five-blush.vercel.app)**. It's the same app as a website: notes are saved in your browser's storage, tabs stay in sync, it works offline, and it adds animated backgrounds. The source is in [`web/`](web/README.md).
+> **Want notes that survive a restart?** Use the web app at **[notes-web-five-blush.vercel.app](https://notes-web-five-blush.vercel.app)**. It's the same app as a website: notes are saved in your browser's storage, tabs stay in sync, it works offline, and it adds animated backgrounds, materials and fonts. The source is in [`web/`](web/README.md).
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fpwillia7%2FText_Bookmarklet%2Ftree%2Fmain%2Fweb&project-name=notes)
+
+The button deploys your own copy of the web app. Vercel copies this repository into your GitHub account and builds the `web/` folder. No settings or accounts beyond Vercel are needed, because everything is stored in the browser.
+
+## How this repository has changed
+
+This repository started as a single bookmarklet. It now holds two versions of the app:
+
+| | Bookmarklet | Web app |
+|---|---|---|
+| Where | [`bookmarklet.html`](bookmarklet.html), built from [`src/`](src/) and [`unpacked.css`](unpacked.css) | [`web/`](web/README.md) (Vite, vanilla JavaScript) |
+| Runs | from a bookmark, as a `data:` page | as a website, installable and offline |
+| Notes are kept | in the page's address and in backup files | in the browser (IndexedDB), synced across tabs |
+| Extras | | Markdown formatting, animated backgrounds, GPU-rendered materials (Paper, Glass, Metal, Plastic), fonts |
+
+The bookmarklet on `main` still works and is still built as described under [Building](#building). The web app was written from it and the two are developed separately, so a fix in one isn't automatically in the other.
+
+**The original bookmarklet is preserved on the [`bookmarklet`](https://github.com/pwillia7/Text_Bookmarklet/tree/bookmarklet) branch.** It is the repository exactly as it was before the web app was added, with nothing else in it. Use it if you only want the bookmarklet, or to compare against it.
 
 ## Features
 
