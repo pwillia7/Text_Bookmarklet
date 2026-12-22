@@ -155,7 +155,8 @@ function createTextButton(iconPaths, label, hint) {
     button.className = 'text-btn';
     if (hint) button.title = hint;
     button.appendChild(createIcon(iconPaths));
-    button.appendChild(document.createTextNode(label));
+    // In a span so the label can shorten with an ellipsis when space is tight.
+    button.appendChild(el('span', 'text-btn-label', label));
     return button;
 }
 
