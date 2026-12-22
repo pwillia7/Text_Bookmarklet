@@ -8,8 +8,8 @@
 // occlusion. What differs per material is how a surface answers that light:
 //   paper   wrapped diffuse and fibres, a faint sheen, light scattered onto the desk
 //   glass   frosted transmission of what lies behind, refraction and highlights at the bevel
-//   analog  graphite and brushed metal with anisotropic highlights, engraved lines, an LED
-//   retro   moulded satin plastic with a stipple, raised keycaps
+//   metal  graphite and brushed metal with anisotropic highlights, engraved lines, an LED
+//   plastic   moulded satin plastic with a stipple, raised keycaps
 // Text is never drawn here: the DOM sits on top, transparent where this
 // canvas paints its surface.
 
@@ -32,8 +32,8 @@ const KIND_SLOT: u32 = 5u;
 const KIND_GHOST: u32 = 6u;
 const MAT_PAPER: u32 = 0u;
 const MAT_GLASS: u32 = 1u;
-const MAT_ANALOG: u32 = 2u;
-const MAT_RETRO: u32 = 3u;
+const MAT_METAL: u32 = 2u;
+const MAT_PLASTIC: u32 = 3u;
 
 
 @group(0) @binding(0) var<storage, read> surfs: array<Surf>;
@@ -200,7 +200,7 @@ fn gather(p: vec2f, count: u32) -> Top {
         let sh = dividerShape(s, p, mat);
         t.relief += sh.h;
         t.reliefSlope += sh.slope;
-        t.wellCov = max(t.wellCov, clamp(0.5 - sh.d * dpr, 0.0, 1.0) * select(0.0, 1.0, mat == MAT_ANALOG || mat == MAT_RETRO));
+        t.wellCov = max(t.wellCov, clamp(0.5 - sh.d * dpr, 0.0, 1.0) * select(0.0, 1.0, mat == MAT_METAL || mat == MAT_PLASTIC));
       }
       case 5u: /* KIND_SLOT */ {
         let sh = slotShape(s, p, mat);
@@ -321,7 +321,7 @@ fn deskAlbedo(p: vec2f) -> vec3f {
       c = mix(c, cool, smoothstep(0.5, 1.0, b) * 0.45);
       return c;
     }
-    case 2u: /* MAT_ANALOG */ {
+    case 2u: /* MAT_METAL */ {
       let speck = hash21(p * 1.0) - 0.5;
       let mottle = vnoise(p * 0.02) - 0.5;
       return base * (1.0 + 0.12 * speck + 0.08 * mottle);
@@ -337,10 +337,10 @@ fn deskBump(p: vec2f) -> vec2f {
   if (scene.desk.w > 0.5) {
     return vec2f(0.0);
   }
-  if (scene.material == MAT_RETRO) {
+  if (scene.material == MAT_PLASTIC) {
     return noised(p * 0.75).yz * 0.75 * 0.16;
   }
-  if (scene.material == MAT_ANALOG) {
+  if (scene.material == MAT_METAL) {
     return noised(p * 1.1).yz * 1.1 * 0.05;
   }
   return vec2f(0.0);
@@ -428,15 +428,19 @@ fn shadeGlass(p: vec2f, t: Top, s: Surf, h: f32, slope: vec2f, lm: vec4f, inside
     tint = mix(vec3f(1.0), scene.shelf.rgb / max(max(scene.shelf.r, max(scene.shelf.g, scene.shelf.b)), 0.05), 0.5);
   }
   // Frosted body: the glass scatters the room's light, more as frost rises.
-  let lit = li.key * max(dot(n, li.l), 0.0) * 0.55 + vec3f(li.amb * 0.75);
+  // Translucent, so its bevel barely darkens when it turns from the lamp.
+  let lit = li.key * (0.72 + 0.28 * max(dot(n, li.l), 0.0)) + vec3f(li.amb);
   let body = select(scene.paper.rgb, s.tint.rgb, s.tint.w > 0.5) * lit;
   let frost = scene.quality.z;
   var c = mix(behind * tint * 0.96, body, frost);
-  // The room reflected at grazing angles on the bevel: a cool window above,
-  // the darker desk below.
+  // The room reflected at grazing angles on the bevel: a pale window above,
+  // the desk below, both kept close to the glass's own tone so the edge
+  // reads as polished, not outlined.
   let fres = pow(clamp(1.0 - n.z, 0.0, 1.0), 2.2);
-  let env = mix(vec3f(1.0, 1.0, 1.02) * (0.35 + 0.65 * li.amb), scene.desk.rgb * 0.6, clamp(0.5 + 0.5 * n.y, 0.0, 1.0));
-  c = mix(c, env, clamp(fres * 1.4, 0.0, 0.55));
+  let sky = mix(scene.paper.rgb, vec3f(1.0, 1.0, 1.02), 0.45);
+  let floorTone = mix(scene.paper.rgb, scene.desk.rgb, 0.4);
+  let env = mix(sky, floorTone, clamp(0.5 + 0.5 * n.y, 0.0, 1.0));
+  c = mix(c, env, clamp(fres * 1.2, 0.0, 0.4));
   // The lamp's highlight, only on the polished bevel: on the flat face it
   // would be a hotspot right under the text. A faint broad sheen remains.
   let rim = smoothstep(0.02, 0.12, 1.0 - n.z);
@@ -460,7 +464,7 @@ fn shadeGlass(p: vec2f, t: Top, s: Surf, h: f32, slope: vec2f, lm: vec4f, inside
   return c;
 }
 
-fn shadeAnalog(p: vec2f, t: Top, s: Surf, h: f32, slope: vec2f, lm: vec4f) -> vec3f {
+fn shadeMetal(p: vec2f, t: Top, s: Surf, h: f32, slope: vec2f, lm: vec4f) -> vec3f {
   let local = p - s.rect.xy;
   let li = lightAt(p, h, lm.r, lm.g);
   let metal = t.baseKind == KIND_SLAB || t.stripCov > 0.5 || t.keyCov > 0.5;
@@ -499,7 +503,7 @@ fn shadeAnalog(p: vec2f, t: Top, s: Surf, h: f32, slope: vec2f, lm: vec4f) -> ve
   return c;
 }
 
-fn shadeRetro(p: vec2f, t: Top, s: Surf, h: f32, slopeIn: vec2f, lm: vec4f) -> vec3f {
+fn shadePlastic(p: vec2f, t: Top, s: Surf, h: f32, slopeIn: vec2f, lm: vec4f) -> vec3f {
   let local = p - s.rect.xy;
   var albedo = sheetAlbedo(s, t.baseKind);
   if (t.keyCov > 0.0) {
@@ -568,8 +572,8 @@ fn tone(x: vec3f) -> vec3f {
     switch mat {
       case 0u: /* MAT_PAPER */ { c = shadePaper(p, t, s, h, slope, lm); }
       case 1u: /* MAT_GLASS */ { c = shadeGlass(p, t, s, h, slope, lm, -t.base.d); }
-      case 2u: /* MAT_ANALOG */ { c = shadeAnalog(p, t, s, h, slope, lm); }
-      default: { c = shadeRetro(p, t, s, h, slope, lm); }
+      case 2u: /* MAT_METAL */ { c = shadeMetal(p, t, s, h, slope, lm); }
+      default: { c = shadePlastic(p, t, s, h, slope, lm); }
     }
     if (scene.desk.w > 0.5 && mat != MAT_GLASS) {
       // Over a moving background, a sheet can let some of it through.

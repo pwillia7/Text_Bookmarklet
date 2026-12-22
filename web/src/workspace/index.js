@@ -22,16 +22,18 @@ import { gpuSupported, onGpuFail } from '../gpu/context.js';
 import { backdropFrame, backdropStyle, getBackdrop, FPS as BACKDROP_FPS } from '../backdrop/index.js';
 import { approach, blackBody, cssColorToLinear, luminance, spring, stepSpring, calm } from './dynamics.js';
 import { paneDynamics } from './panes.js';
+import { FONTS, fontById, effectiveFont } from '../fonts.js';
 
-export { MATERIALS, LIGHTS };
+export { MATERIALS, LIGHTS, FONTS };
 
 export const DEFAULTS = Object.freeze({
     id: 'paper',      // 'off' keeps the classic look
     light: 'lamp',    // 'lamp' (warm) or 'studio' (cool)
-    follow: false     // in focus mode, the light follows the paragraph being written
+    follow: false,    // in focus mode, the light follows the paragraph being written
+    font: 'auto'      // a FONTS id from ../fonts.js; 'auto' matches the material
 });
 
-const urlMaterial = new URLSearchParams(location.search).get('material');
+const urlMaterial = ((m) => ({ analog: 'metal', retro: 'plastic' }[m] || m))(new URLSearchParams(location.search).get('material'));
 // With ?capture=1 (headless testing) the packed surface records are exposed for inspection.
 const debugRecords = new URLSearchParams(location.search).get('capture') === '1';
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -75,6 +77,9 @@ function applyCss() {
         root.setAttribute('data-material', settings.id);
     }
     root.setAttribute('data-light', settings.light);
+    const font = effectiveFont(settings.font, settings.id);
+    if (font === 'system') root.removeAttribute('data-font');
+    else root.setAttribute('data-font', font);
     const gpuOn = settings.id !== 'off' && gpuSupported() && gpuDrawn;
     root.classList.toggle('gpu-material', gpuOn);
     palette = null;
@@ -228,7 +233,7 @@ function sceneValues(viewport, count, dpr, tierName) {
     const frost = glass ? (bd ? 0.15 + 0.75 * (bdSettings.paper - 0.4) / 0.6 : 0.62) : 0;
     const neck = paneDynamics.neck;
     let accent = pal.accent;
-    if (settings.id === 'analog') {
+    if (settings.id === 'metal') {
         // Instrument indicators glow amber unless the theme has a vivid accent.
         const max = Math.max(...accent), min = Math.min(...accent);
         if (max - min < 0.12 || max < 0.12) accent = [1.0, 0.42, 0.06];
@@ -345,6 +350,8 @@ export function initMaterial() {
         if (pane) setActivePane(pane);
     }, true);
     document.addEventListener('selectionchange', trackCaret);
+    // A face arriving changes widths (buttons, titles): redraw what is under them.
+    if (document.fonts) document.fonts.addEventListener('loadingdone', () => tracker.invalidate());
     reducedMotion.addEventListener('change', onChange);
     darkQuery.addEventListener('change', () => {
         palette = null;
@@ -395,8 +402,11 @@ export function activeWorkspacePane() {
 function sanitize(p) {
     const out = {};
     if (!p || typeof p !== 'object') return out;
-    if (materialById(p.id)) out.id = p.id;
+    // Earlier names of the materials, from saved settings.
+    const id = { analog: 'metal', retro: 'plastic' }[p.id] || p.id;
+    if (materialById(id)) out.id = id;
     if (LIGHTS.some((l) => l.id === p.light)) out.light = p.light;
     if (typeof p.follow === 'boolean') out.follow = p.follow;
+    if (fontById(p.font)) out.font = p.font;
     return out;
 }

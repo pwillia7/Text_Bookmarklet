@@ -6,13 +6,13 @@ This document covers the rendering architecture, the shaders, the material syste
 
 ## Screenshots
 
-Light scheme, Blank theme, three panes (two notes and a schedule), no background. They were rendered headless with SwiftShader at the low quality tier (1× DPR) through the `?capture=1` hook. The glass and analog shots were taken before the last tuning pass (warmer glass desk, softer brushed metal).
+Light scheme, Blank theme, three panes (two notes and a schedule), no background. They were rendered headless with SwiftShader at the low quality tier (1× DPR) through the `?capture=1` hook. The glass and metal shots were taken before the last tuning pass (warmer glass desk, softer brushed metal).
 
 | Paper | Glass |
 | --- | --- |
 | ![Paper](screenshots/paper-light-split.webp) | ![Glass](screenshots/glass-light-split.webp) |
-| **Analog** | **Retro** |
-| ![Analog](screenshots/analog-light-split.webp) | ![Retro](screenshots/retro-light-split.webp) |
+| **Metal** | **Plastic** |
+| ![Metal](screenshots/metal-light-split.webp) | ![Plastic](screenshots/plastic-light-split.webp) |
 
 ## Files
 
@@ -107,7 +107,7 @@ The lamp's key gain is normalised in JS, so a flat surface at the centre of the 
 
 Each preset in `materials.js` sets lamp size and height, ambient, springs per interaction, and the geometry of the slab, sheets and keys. Each shader in `shade.wgsl` responds to light differently.
 
-| | Paper | Glass | Analog | Retro |
+| | Paper | Glass | Metal | Plastic |
 | --- | --- | --- | --- | --- |
 | Lamp | broad (r 150): soft shadows | broadest (r 180) | small (r 80): crisp shadows, sharp highlights | medium |
 | Sheets | 2.5 px corners, raised 5 px, curled bottom corners, a second leaf underneath | 16 px corners, raised 12 px, 14 px lens bevel | graphite plate, engraved frame 11 px in, LED | recessed −3.6 px label insert |
@@ -116,16 +116,22 @@ Each preset in `materials.js` sets lamp size and height, ambient, springs per in
 | Motion | light, floaty lift (k 170, c 15); sheets bow when a boundary is dragged quickly | heavy, slight overshoot; panes reach for each other at a held boundary | critically damped everywhere | stiff keys that snap down and spring back |
 | Desk | felt blotter | studio sweep with warm and cool pools (plus the accent if it is a real colour) | speckled graphite | stippled case |
 
-Materials keep the colour themes. Paper, Glass and Retro read `--paper`, `--shelf`, `--accent` and `--ink`, so the themes still apply. Paper and Retro adjust a few theme colours in `workspace.css` to suit the material. Analog is always dark, uses the theme's accent when it is vivid, and amber otherwise.
+The materials were first called Analog and Retro. Metal and Plastic say what they are made of; saved settings and `?material=` with the old names are mapped to the new ones.
 
-With an animated background on, the background becomes the desk. Paper and Retro sheets let it through by **Note opacity**, and glass frosts over it (Note opacity sets the frost). With backgrounds off, each material has its own procedural desk.
+Materials keep the colour themes. Paper, Glass and Plastic read `--paper`, `--shelf`, `--accent` and `--ink`, so the themes still apply. Paper and Plastic adjust a few theme colours in `workspace.css` to suit the material. Metal is always dark, uses the theme's accent when it is vivid, and amber otherwise.
+
+With an animated background on, the background becomes the desk. Paper and Plastic sheets let it through by **Note opacity**, and glass frosts over it (Note opacity sets the frost). With backgrounds off, each material has its own procedural desk.
+
+### Fonts
+
+`src/fonts.js` bundles five typefaces from Fontsource (variable where available, with italics) and maps each material to one: Paper uses **Literata**, a book face designed for long reading on screens, with optical sizes. Glass uses **Inter**, a precise sans. Metal uses **IBM Plex Sans** with **IBM Plex Mono** titles, like labels on an instrument. Plastic uses **Rubik**, a grotesque with slightly rounded corners, as if moulded. Classic keeps the system fonts. The setting (`material.font`, default `auto` = match the material) sets `html[data-font]`, which swaps `--font-ui` and `--font-title`. Only the files of the face in use are downloaded (unicode-range subsets), and the service worker keeps them for offline use. When a face finishes loading the tracker re-measures, because button and title widths change.
 
 ## Fluid split panes
 
 All of this is real layout. The GPU only reads the resulting boxes.
 
 - **Boundaries.** A `.pane-divider` (role `separator`, focusable) sits between every two panes. `normalizeDividers` keeps exactly one between neighbours. Dragging follows the pointer exactly, and widths are stored as flex-grow ratios so they survive window resizes. Arrow keys, Shift+arrows, Home, End and Enter (equalise) work, and `aria-valuenow` reports the split.
-- **Material edges.** While you drag a boundary, paper sheets bow in proportion to drag velocity (edge bow in the sheet SDF). Glass panes neck toward each other around the pointer: the smooth-union radius rises with a Gaussian centred on the grip. Analog and Retro show a carriage moving in a channel.
+- **Material edges.** While you drag a boundary, paper sheets bow in proportion to drag velocity (edge bow in the sheet SDF). Glass panes neck toward each other around the pointer: the smooth-union radius rises with a Gaussian centred on the grip. Metal and Plastic show a carriage moving in a channel.
 - **Dragging a note from the list.** The browser's drag image is replaced with a transparent pixel and a DOM card that follows the pointer on a spring and tilts with horizontal velocity. The GPU draws its shadow at 30–40 px elevation, so it visibly lifts. The pane it heads for rises slightly to meet it. A `.pane-slot` flex item opens at the insertion point, which is chosen from the cursor (before or after the hovered pane's midpoint), so the panes really make room. On drop, the new pane is inserted there and springs from the ghost's box into place; its text fades in after the sheet lands.
 - **Closing.** A fixed-position, inert clone lifts and fades while the neighbours close the gap (FLIP).
 - **Reordering** (dragging a pane's title bar onto another pane): every pane slides to its new place.
@@ -141,7 +147,7 @@ Focus mode is the existing sidebar toggle (Ctrl+\). The workspace adds light to 
 - Other panes' text dims to 50% via CSS. Pane toolbar buttons dim and come back on hover.
 - **Follow writing** (optional): the pool moves to the line with the caret. It updates only after typing pauses (450 ms debounce), only when the caret has moved about three lines (72 px), and it eases slowly (τ 0.9 s). Nothing moves while you type.
 - **Desk lamp** (3300 K) or **Studio** (5600 K): a black-body colour mixed at 24% into white, so it casts a tint without recolouring the theme.
-- Materials answer the light in their own way: paper scatters it onto the desk, glass throws caustics and catches highlights on its bevels, and analog gets a brushed sheen and engraved lines that catch the lamp.
+- Materials answer the light in their own way: paper scatters it onto the desk, glass throws caustics and catches highlights on its bevels, and metal gets a brushed sheen and engraved lines that catch the lamp.
 
 ## Performance
 

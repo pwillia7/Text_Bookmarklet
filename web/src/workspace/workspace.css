@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------
    Material workspace
 
-   html[data-material="paper|glass|analog|retro"] turns the workspace into
+   html[data-material="paper|glass|metal|plastic"] turns the workspace into
    a physical desk: the panes become sheets with desk showing around them,
    and each material sets its palette and a CSS-only rendering of itself.
 
@@ -24,6 +24,53 @@
 
 .material-details .theme-note {
     padding: 4px 0 0;
+}
+
+/* ---------- Fonts (see src/fonts.js) ---------- */
+
+:root[data-font="literata"] {
+    --font-ui: "Literata Variable", "Iowan Old Style", Charter, Georgia, serif;
+    --font-title: "Literata Variable", "Iowan Old Style", Charter, Georgia, serif;
+}
+
+:root[data-font="inter"] {
+    --font-ui: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+    --font-title: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root[data-font="plex"] {
+    --font-ui: "IBM Plex Sans Variable", ui-sans-serif, system-ui, sans-serif;
+    --font-title: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+:root[data-font="plex-mono"] {
+    --font-ui: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+    --font-title: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+:root[data-font="rubik"] {
+    --font-ui: "Rubik Variable", ui-sans-serif, system-ui, sans-serif;
+    --font-title: "Rubik Variable", ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Inter and the sans titles read better a touch tighter at display sizes. */
+:root[data-font="inter"] .pane-title-text,
+:root[data-font="inter"] .app-name {
+    letter-spacing: -0.012em;
+}
+
+/* Monospaced titles are wide: a little smaller keeps them on one line. */
+:root[data-font="plex"] .pane-title-text,
+:root[data-font="plex-mono"] .pane-title-text {
+    font-size: 0.92em;
+}
+
+.font-options {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+.font-options .backdrop-style {
+    font-size: 13px;
 }
 
 /* ---------- Pane boundaries (all modes) ---------- */
@@ -268,9 +315,10 @@ html[data-material="glass"]:not(.gpu-material) .sidebar {
     border-radius: 0 18px 18px 0;
 }
 
-/* ---------- Analog: always dark graphite and brushed metal ---------- */
+/* ---------- Metal: always dark graphite and brushed metal ---------- */
 
-html[data-material="analog"] {
+/* :root[...] so the material's palette outranks :root[data-theme] themes. */
+:root[data-material="metal"] {
     --sheet-r: 5px;
     --mat-gap: 12px;
     --paper: #1e2023;
@@ -294,50 +342,50 @@ html[data-material="analog"] {
     color-scheme: dark;
 }
 
-html[data-material="analog"] .sidebar .entry-item-title,
-html[data-material="analog"] .app-name {
+html[data-material="metal"] .sidebar .entry-item-title,
+html[data-material="metal"] .app-name {
     letter-spacing: 0.01em;
 }
 
-html[data-material="analog"]:not(.gpu-material) body {
+html[data-material="metal"]:not(.gpu-material) body {
     background: var(--desk);
 }
 
-html[data-material="analog"]:not(.gpu-material) .entry-pane:not(.has-page-color) {
+html[data-material="metal"]:not(.gpu-material) .entry-pane:not(.has-page-color) {
     background: var(--paper);
 }
 
-html[data-material="analog"]:not(.gpu-material) .entry-pane {
+html[data-material="metal"]:not(.gpu-material) .entry-pane {
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 0 rgba(0, 0, 0, 0.5), 0 8px 18px -8px rgba(0, 0, 0, 0.7);
 }
 
-html[data-material="analog"]:not(.gpu-material) .sidebar,
-html[data-material="analog"]:not(.gpu-material) .pane-title {
+html[data-material="metal"]:not(.gpu-material) .sidebar,
+html[data-material="metal"]:not(.gpu-material) .pane-title {
     background:
         repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, rgba(0, 0, 0, 0.02) 1px 2px),
         linear-gradient(180deg, #44474c, #36393d);
 }
 
-html[data-material="analog"]:not(.gpu-material) .pane-title {
+html[data-material="metal"]:not(.gpu-material) .pane-title {
     border-radius: var(--sheet-r) var(--sheet-r) 0 0;
     box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
-html[data-material="analog"]:not(.gpu-material) .sidebar-footer .icon-btn,
-html[data-material="analog"]:not(.gpu-material) .sidebar-footer .text-btn,
-html[data-material="analog"]:not(.gpu-material) .pane-title-actions .icon-btn {
+html[data-material="metal"]:not(.gpu-material) .sidebar-footer .icon-btn,
+html[data-material="metal"]:not(.gpu-material) .sidebar-footer .text-btn,
+html[data-material="metal"]:not(.gpu-material) .pane-title-actions .icon-btn {
     box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.06);
     background: rgba(0, 0, 0, 0.18);
 }
 
 /* The instrument face in GPU mode: brushed metal under the title. */
-html[data-material="analog"] .pane-title-text {
+html[data-material="metal"] .pane-title-text {
     font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Retro: moulded plastic ---------- */
+/* ---------- Plastic: moulded plastic ---------- */
 
-html[data-material="retro"] {
+html[data-material="plastic"] {
     --sheet-r: 10px;
     --mat-gap: 14px;
     --paper: #f2ecdf;
@@ -353,8 +401,8 @@ html[data-material="retro"] {
 }
 
 @media (prefers-color-scheme: dark) {
-    html[data-material="retro"]:not([data-theme]),
-    html[data-material="retro"][data-theme="blank"] {
+    html[data-material="plastic"]:not([data-theme]),
+    html[data-material="plastic"][data-theme="blank"] {
         --paper: #3a3732;
         --shelf: #312e2a;
         --desk: #252320;
@@ -368,8 +416,8 @@ html[data-material="retro"] {
     }
 }
 
-html[data-material="retro"][data-theme="walnut"],
-html[data-material="retro"][data-theme="forest"] {
+html[data-material="plastic"][data-theme="walnut"],
+html[data-material="plastic"][data-theme="forest"] {
     --paper: #3a3732;
     --shelf: #312e2a;
     --desk: #252320;
@@ -378,51 +426,51 @@ html[data-material="retro"][data-theme="forest"] {
     --line: #47433c;
 }
 
-html[data-material="retro"] .editor {
+html[data-material="plastic"] .editor {
     padding: 16px 16px 16px var(--mat-gap);
 }
 
-html[data-material="retro"]:not(.gpu-material) body {
+html[data-material="plastic"]:not(.gpu-material) body {
     background: var(--desk);
 }
 
-html[data-material="retro"]:not(.gpu-material) .sidebar {
+html[data-material="plastic"]:not(.gpu-material) .sidebar {
     background: var(--shelf);
     box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.35), 3px 0 8px -2px rgba(60, 45, 20, 0.35);
     border-radius: 0 14px 14px 0;
 }
 
-html[data-material="retro"]:not(.gpu-material) .entry-pane:not(.has-page-color) {
+html[data-material="plastic"]:not(.gpu-material) .entry-pane:not(.has-page-color) {
     background: var(--paper);
 }
 
-html[data-material="retro"]:not(.gpu-material) .entry-pane {
+html[data-material="plastic"]:not(.gpu-material) .entry-pane {
     box-shadow: inset 0 2px 4px rgba(60, 45, 20, 0.28), inset 0 0 0 1px rgba(60, 45, 20, 0.12), 0 1px 0 rgba(255, 255, 255, 0.5);
 }
 
-html[data-material="retro"]:not(.gpu-material) .sidebar-footer .icon-btn,
-html[data-material="retro"]:not(.gpu-material) .sidebar-footer .text-btn,
-html[data-material="retro"]:not(.gpu-material) .new-row > button,
-html[data-material="retro"]:not(.gpu-material) .pane-title-actions .icon-btn {
+html[data-material="plastic"]:not(.gpu-material) .sidebar-footer .icon-btn,
+html[data-material="plastic"]:not(.gpu-material) .sidebar-footer .text-btn,
+html[data-material="plastic"]:not(.gpu-material) .new-row > button,
+html[data-material="plastic"]:not(.gpu-material) .pane-title-actions .icon-btn {
     background: linear-gradient(180deg, color-mix(in srgb, var(--shelf) 80%, white), var(--shelf));
     box-shadow: 0 2px 0 color-mix(in srgb, var(--shelf) 70%, black), 0 3px 4px rgba(60, 45, 20, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
 
-html[data-material="retro"]:not(.gpu-material) .sidebar-footer .icon-btn:active,
-html[data-material="retro"]:not(.gpu-material) .sidebar-footer .text-btn:active,
-html[data-material="retro"]:not(.gpu-material) .pane-title-actions .icon-btn:active {
+html[data-material="plastic"]:not(.gpu-material) .sidebar-footer .icon-btn:active,
+html[data-material="plastic"]:not(.gpu-material) .sidebar-footer .text-btn:active,
+html[data-material="plastic"]:not(.gpu-material) .pane-title-actions .icon-btn:active {
     transform: translateY(2px);
     box-shadow: 0 0 0 color-mix(in srgb, var(--shelf) 70%, black), inset 0 1px 2px rgba(60, 45, 20, 0.3);
 }
 
 /* Keys need a little more room than flat buttons. */
-html[data-material="retro"] .sidebar-footer {
+html[data-material="plastic"] .sidebar-footer {
     gap: 6px;
     padding: 10px;
 }
 
-html[data-material="retro"] .pane-title-actions,
-html[data-material="analog"] .pane-title-actions {
+html[data-material="plastic"] .pane-title-actions,
+html[data-material="metal"] .pane-title-actions {
     gap: 6px;
 }
 
@@ -457,27 +505,27 @@ html.gpu-material .empty-state button {
     filter: none;
 }
 
-/* Buttons move with their surface: a pressed retro key sinks with its text. */
-html.gpu-material[data-material="retro"] .sidebar-footer > button,
-html.gpu-material[data-material="retro"] .new-row > button,
-html.gpu-material[data-material="retro"] .pane-title-actions > .icon-btn,
-html.gpu-material[data-material="retro"] .sidebar-header > .icon-btn {
+/* Buttons move with their surface: a pressed plastic key sinks with its text. */
+html.gpu-material[data-material="plastic"] .sidebar-footer > button,
+html.gpu-material[data-material="plastic"] .new-row > button,
+html.gpu-material[data-material="plastic"] .pane-title-actions > .icon-btn,
+html.gpu-material[data-material="plastic"] .sidebar-header > .icon-btn {
     transition: transform 0.06s ease;
 }
 
-html.gpu-material[data-material="retro"] .sidebar-footer > button:active,
-html.gpu-material[data-material="retro"] .new-row > button:active,
-html.gpu-material[data-material="retro"] .pane-title-actions > .icon-btn:active,
-html.gpu-material[data-material="retro"] .sidebar-header > .icon-btn:active {
+html.gpu-material[data-material="plastic"] .sidebar-footer > button:active,
+html.gpu-material[data-material="plastic"] .new-row > button:active,
+html.gpu-material[data-material="plastic"] .pane-title-actions > .icon-btn:active,
+html.gpu-material[data-material="plastic"] .sidebar-header > .icon-btn:active {
     transform: translateY(2px);
 }
 
-/* The retro primary key is tinted with the accent on the GPU: keep its label readable. */
-html.gpu-material[data-material="retro"] .new-note-btn {
+/* The plastic primary key is tinted with the accent on the GPU: keep its label readable. */
+html.gpu-material[data-material="plastic"] .new-note-btn {
     color: var(--accent-ink);
 }
 
-html.gpu-material[data-material="retro"] .new-note-btn .icon {
+html.gpu-material[data-material="plastic"] .new-note-btn .icon {
     background: transparent;
     color: inherit;
 }

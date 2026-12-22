@@ -35,11 +35,11 @@ export const PALETTES = [
 ];
 
 export const DEFAULTS = Object.freeze({
-    style: 'none',
-    palette: 'theme',
+    style: 'bokeh',
+    palette: 'ocean',
     speed: 1,          // 0 to 3
     intensity: 0.7,    // 0 to 1, how strongly the accents show over the base color
-    paper: 0.82,       // 0.4 to 1, opacity of the note surfaces over the background
+    paper: 0.4,        // 0.4 to 1, opacity of the note surfaces over the background
     animate: true,
     reaction: 1        // 0 to 2, how strongly the pattern reacts to the cursor (0 = not at all)
 });

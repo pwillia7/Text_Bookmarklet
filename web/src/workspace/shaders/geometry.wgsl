@@ -20,8 +20,8 @@ const KIND_GHOST: u32 = 6u;    // a note being dragged: casts a shadow only
 
 const MAT_PAPER: u32 = 0u;
 const MAT_GLASS: u32 = 1u;
-const MAT_ANALOG: u32 = 2u;
-const MAT_RETRO: u32 = 3u;
+const MAT_METAL: u32 = 2u;
+const MAT_PLASTIC: u32 = 3u;
 
 export struct Surf {
   rect: vec4f,   // centre.xy, half size.xy (viewport CSS px)
@@ -129,12 +129,12 @@ export fn slabShape(s: Surf, p: vec2f, mat: u32) -> Shape {
   let prof = profile(inside, s.shape.w, mat);
   var h = e * prof.x;
   var dh = e * prof.y;
-  if (mat == MAT_RETRO) {
+  if (mat == MAT_PLASTIC) {
     // A moulded parting line a little way in from the slab's edge.
     let line = groove(inside, 9.0, 0.9, 0.7);
     h += line.x;
     dh += line.y;
-  } else if (mat == MAT_ANALOG) {
+  } else if (mat == MAT_METAL) {
     let line = groove(inside, 6.0, 0.7, 0.6);
     h += line.x;
     dh += line.y;
@@ -180,7 +180,7 @@ export fn sheetShape(s: Surf, p: vec2f, mat: u32) -> Shape {
   let prof = profile(inside, s.shape.w, mat);
   var h = e * prof.x;
   var dh = e * prof.y;
-  if (mat == MAT_ANALOG) {
+  if (mat == MAT_METAL) {
     // An engraved frame line around the graphite plate.
     let line = groove(inside, 11.0, 0.75, 0.9);
     h += line.x;
@@ -217,9 +217,9 @@ export fn stripShape(s: Surf, p: vec2f, mat: u32) -> Shape {
   // face, a moulded seam on the plastic case. `shape.z` flips it to the top.
   let edgeY = select(s.rect.w, -s.rect.w, s.shape.z < 0.0);
   let dy = local.y - edgeY + select(1.5, -1.5, s.shape.z < 0.0);
-  let width = select(0.8, 0.7, mat == MAT_ANALOG);
+  let width = select(0.8, 0.7, mat == MAT_METAL);
   let x = dy / width;
-  let k = exp(-x * x) * clamp(0.5 - g.x, 0.0, 1.0) * select(0.8, 1.0, mat == MAT_ANALOG);
+  let k = exp(-x * x) * clamp(0.5 - g.x, 0.0, 1.0) * select(0.8, 1.0, mat == MAT_METAL);
   let h = -k;
   let slope = vec2f(0.0, 2.0 * x / width * k);
   return Shape(g.x, g.yz, h, slope);
@@ -239,7 +239,7 @@ export fn keyShape(s: Surf, p: vec2f, mat: u32) -> Shape {
   var h = e * prof.x;
   var dh = e * prof.y;
   var slope = slopeOf(dh, g.yz);
-  if (mat == MAT_RETRO && e > 0.0) {
+  if (mat == MAT_PLASTIC && e > 0.0) {
     // Keycaps have a shallow dish, deeper while pressed.
     let inner = max(s.rect.zw - vec2f(s.shape.w), vec2f(1.0));
     let q = local / inner;
@@ -269,14 +269,14 @@ export fn dividerShape(s: Surf, p: vec2f, mat: u32) -> Shape {
   // Instrument and plastic: a recessed channel with a carriage riding in it.
   let channel = sdgRound(local, vec2f(s.rect.z * 0.42, s.rect.w - 14.0), s.rect.z * 0.42);
   let cprof = fillet(-channel.x, 1.4);
-  let depth = select(-2.6, -2.2, mat == MAT_RETRO);
+  let depth = select(-2.6, -2.2, mat == MAT_PLASTIC);
   var h = depth * cprof.x;
   var slope = slopeOf(depth * cprof.y, channel.yz);
-  let carriageHalf = select(vec2f(s.rect.z * 0.5, 13.0), vec2f(s.rect.z * 0.62, 16.0), mat == MAT_RETRO);
-  let carriage = sdgRound(local - vec2f(0.0, s.extra.x), carriageHalf, select(2.0, 5.0, mat == MAT_RETRO));
+  let carriageHalf = select(vec2f(s.rect.z * 0.5, 13.0), vec2f(s.rect.z * 0.62, 16.0), mat == MAT_PLASTIC);
+  let carriage = sdgRound(local - vec2f(0.0, s.extra.x), carriageHalf, select(2.0, 5.0, mat == MAT_PLASTIC));
   if (carriage.x < 1.0) {
-    let rise = select(3.0, 5.5, mat == MAT_RETRO) * (1.0 - 0.35 * s.extra.y) + 0.8 * s.state.x;
-    let kprof = fillet(-carriage.x, select(1.5, 3.0, mat == MAT_RETRO));
+    let rise = select(3.0, 5.5, mat == MAT_PLASTIC) * (1.0 - 0.35 * s.extra.y) + 0.8 * s.state.x;
+    let kprof = fillet(-carriage.x, select(1.5, 3.0, mat == MAT_PLASTIC));
     let k = clamp(0.5 - carriage.x, 0.0, 1.0);
     h = mix(h, rise * kprof.x, k);
     slope = mix(slope, slopeOf(rise * kprof.y, carriage.yz), k);

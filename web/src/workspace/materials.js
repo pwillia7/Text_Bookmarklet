@@ -11,8 +11,8 @@ export const MATERIALS = [
     { id: 'off', name: 'Classic' },
     { id: 'paper', name: 'Paper', gpu: 0 },
     { id: 'glass', name: 'Glass', gpu: 1 },
-    { id: 'analog', name: 'Analog', gpu: 2 },
-    { id: 'retro', name: 'Retro', gpu: 3 }
+    { id: 'metal', name: 'Metal', gpu: 2 },
+    { id: 'plastic', name: 'Plastic', gpu: 3 }
 ];
 
 export const LIGHTS = [
@@ -26,9 +26,9 @@ const SPRINGS = {
     // Glass moves like something heavy in liquid: smooth, a slight overshoot.
     glass: { lift: { stiffness: 140, damping: 16 }, hover: { stiffness: 200, damping: 24 }, press: { stiffness: 520, damping: 26 }, rect: { stiffness: 170, damping: 19 } },
     // The instrument is precise: critically damped, no bounce anywhere.
-    analog: { lift: { stiffness: 320, damping: 36 }, hover: { stiffness: 420, damping: 41 }, press: { stiffness: 1100, damping: 66 }, rect: { stiffness: 300, damping: 35 } },
+    metal: { lift: { stiffness: 320, damping: 36 }, hover: { stiffness: 420, damping: 41 }, press: { stiffness: 1100, damping: 66 }, rect: { stiffness: 300, damping: 35 } },
     // Plastic keys snap down and spring back with a click of overshoot.
-    retro: { lift: { stiffness: 260, damping: 24 }, hover: { stiffness: 380, damping: 32 }, press: { stiffness: 1500, damping: 30 }, rect: { stiffness: 260, damping: 25 } }
+    plastic: { lift: { stiffness: 260, damping: 24 }, hover: { stiffness: 380, damping: 32 }, press: { stiffness: 1500, damping: 30 }, rect: { stiffness: 260, damping: 25 } }
 };
 
 export const PRESETS = {
@@ -58,11 +58,11 @@ export const PRESETS = {
         ghost: 40,
         gap: 12
     },
-    analog: {
+    metal: {
         lampRadius: 80,      // a smaller, harder source: crisper shadows, sharper highlights
         lampHeight: 1050,
         ambient: 0.36,
-        springs: SPRINGS.analog,
+        springs: SPRINGS.metal,
         slab: { radius: 4, elevation: 6, bevel: 2 },
         drawerElevation: 20,
         sheet: { radius: 5, elevation: 4, active: 1.2, bevel: 1.6, curl: 0 },
@@ -71,11 +71,11 @@ export const PRESETS = {
         ghost: 30,
         gap: 12
     },
-    retro: {
+    plastic: {
         lampRadius: 130,
         lampHeight: 1100,
         ambient: 0.42,
-        springs: SPRINGS.retro,
+        springs: SPRINGS.plastic,
         slab: { radius: 14, elevation: 9, bevel: 8 },
         drawerElevation: 22,
         // Notes are recessed label inserts in the case; the active one sits a little shallower.

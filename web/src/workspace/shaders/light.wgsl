@@ -26,8 +26,8 @@ const KIND_SLOT: u32 = 5u;
 const KIND_GHOST: u32 = 6u;
 const MAT_PAPER: u32 = 0u;
 const MAT_GLASS: u32 = 1u;
-const MAT_ANALOG: u32 = 2u;
-const MAT_RETRO: u32 = 3u;
+const MAT_METAL: u32 = 2u;
+const MAT_PLASTIC: u32 = 3u;
 
 
 @group(0) @binding(0) var<storage, read> surfs: array<Surf>;
@@ -141,7 +141,8 @@ fn receiver(p: vec2f, count: u32) -> Receiver {
       // Contact darkening where the occluder meets the surface below it.
       if (here > -0.5) {
         let outside = max(here, 0.0);
-        let strength = min(gap / 6.0, 1.0) * fade;
+        // Glass passes most of the light: only a faint contact shadow, no dark outline.
+        let strength = min(gap / 6.0, 1.0) * fade * select(1.0, 0.3, glass && kind != KIND_KEY);
         ao *= 1.0 - 0.32 * strength * exp(-outside / (gap * 0.6 + 1.5));
         ao *= 1.0 - 0.1 * strength * exp(-outside / (gap * 3.0 + 10.0));
       }

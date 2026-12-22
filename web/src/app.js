@@ -1,7 +1,8 @@
 import { readSnapshot, writeSnapshot, onRemoteSave, requestPersistence } from './storage.js';
 import { initEditor, loadNote, ensureLine, serializeNote, noteToText, notePreview } from './editor/index.js';
 import { initBackdrop, getBackdrop, setBackdrop, refreshBackdropColors, backdropUsesGpu, STYLES as BACKDROP_STYLES, PALETTES as BACKDROP_PALETTES, DEFAULTS as BACKDROP_DEFAULTS } from './backdrop/index.js';
-import { initMaterial, getMaterial, setMaterial, refreshMaterialColors, materialUsesGpu, MATERIALS, LIGHTS, DEFAULTS as MATERIAL_DEFAULTS } from './workspace/index.js';
+import { initMaterial, getMaterial, setMaterial, refreshMaterialColors, materialUsesGpu, MATERIALS, LIGHTS, FONTS, DEFAULTS as MATERIAL_DEFAULTS } from './workspace/index.js';
+import { effectiveFont, fontById } from './fonts.js';
 import { initPanes, animateClose, animateReorder, settleNewPane, takeDropIndex, snapshotPanes } from './workspace/panes.js';
 
 function svgEl(tag, attrs) {
@@ -119,18 +120,22 @@ var THEMES = [
     { id: 'walnut', name: 'Walnut', chips: ['#4a413c', '#bb6c43', '#c8906d', '#ccb499'] },
     { id: 'forest', name: 'Forest', chips: ['#1b1b1b', '#1c4c2d', '#429155', '#b69ad2'] }
 ];
-var DEFAULT_THEME = 'blank';
+// Blank uses the base colours in styles.css (no data-theme attribute).
+// Spring is what a new install starts with.
+var BLANK_THEME = 'blank';
+var DEFAULT_THEME = 'spring';
 var currentTheme = DEFAULT_THEME;
 
 function applyTheme(id) {
     var known = THEMES.some(function(t) { return t.id === id; });
     currentTheme = known ? id : DEFAULT_THEME;
-    if (currentTheme === DEFAULT_THEME) {
+    if (currentTheme === BLANK_THEME) {
         document.documentElement.removeAttribute('data-theme');
     } else {
         document.documentElement.setAttribute('data-theme', currentTheme);
     }
 }
+applyTheme(DEFAULT_THEME);
 
 var MOBILE_QUERY = window.matchMedia('(max-width: 720px)');
 
@@ -650,7 +655,7 @@ function themePalette() {
     var cs = getComputedStyle(document.documentElement);
     function v(name) { return cs.getPropertyValue(name).trim(); }
     var theme = THEMES.find(function(t) { return t.id === currentTheme; }) || THEMES[0];
-    if (theme.id === DEFAULT_THEME) return [v('--paper'), v('--line'), v('--faint'), v('--muted')];
+    if (theme.id === BLANK_THEME) return [v('--paper'), v('--line'), v('--faint'), v('--muted')];
     return [v('--paper'), theme.chips[1], theme.chips[2], theme.chips[3]];
 }
 
@@ -697,6 +702,38 @@ function showThemePopover(anchor) {
         themeCol.appendChild(b);
     });
     themeCol.appendChild(el('p', 'theme-note', 'Blank Page follows your system\u2019s light or dark setting.'));
+
+    // Font: each option is drawn in its own face.
+    themeCol.appendChild(el('span', 'popover-label backdrop-label', 'Font'));
+    var fontRow = el('div', 'backdrop-styles font-options');
+    fontRow.setAttribute('role', 'group');
+    fontRow.setAttribute('aria-label', 'Font');
+    FONTS.forEach(function(f) {
+        var b = el('button', 'backdrop-style', f.name);
+        b.type = 'button';
+        b.dataset.font = f.id;
+        if (f.sample) b.style.fontFamily = f.sample;
+        b.onclick = function() {
+            setMaterial({ font: f.id });
+            persistEntries();
+        };
+        fontRow.appendChild(b);
+    });
+    themeCol.appendChild(fontRow);
+    function syncFontUI() {
+        var m = getMaterial();
+        var auto = fontById(effectiveFont('auto', m.id));
+        fontRow.querySelectorAll('.backdrop-style').forEach(function(b) {
+            b.setAttribute('aria-pressed', String(b.dataset.font === m.font));
+            if (b.dataset.font === 'auto') {
+                // Show which face "Match material" means right now, in that face.
+                b.style.fontFamily = auto.sample;
+                b.title = 'Match material: ' + auto.name;
+            }
+        });
+    }
+    syncFontUI();
+    window.addEventListener('materialchange', syncFontUI);
     pop.appendChild(themeCol);
 
     var bgCol = el('div', 'appearance-col backdrop-col');
@@ -755,7 +792,7 @@ function showThemePopover(anchor) {
         lightDetails.hidden = m.id === 'off';
         materialNote.textContent = m.id === 'off' ? '' : !materialUsesGpu()
             ? 'This browser can\u2019t run WebGPU, so you\u2019ll see a simpler version of the material.'
-            : m.id === 'analog' ? 'Analog is always dark. Focus mode (Ctrl+\\) gathers the light onto the note you\u2019re in.'
+            : m.id === 'metal' ? 'Metal is always dark. Focus mode (Ctrl+\\) gathers the light onto the note you\u2019re in.'
             : 'Focus mode (Ctrl+\\) gathers the light onto the note you\u2019re in.';
         materialNote.hidden = !materialNote.textContent;
     }
@@ -878,6 +915,7 @@ function showThemePopover(anchor) {
     openPopover.onClose = function() {
         window.removeEventListener('backdropchange', syncBackdropUI);
         window.removeEventListener('materialchange', syncMaterialUI);
+        window.removeEventListener('materialchange', syncFontUI);
     };
 }
 
