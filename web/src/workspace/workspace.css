@@ -1,0 +1,479 @@
+/* ------------------------------------------------------------------
+   Material workspace
+
+   html[data-material="paper|glass|analog|retro"] turns the workspace into
+   a physical desk: the panes become sheets with desk showing around them,
+   and each material sets its palette and a CSS-only rendering of itself.
+
+   html.gpu-material is added once the GPU has drawn the workspace. Then the
+   surfaces it paints (the notes list, panes, toolbars, buttons and pane
+   boundaries) become transparent here and the canvas behind them shows
+   through. Text, focus rings, rows in the scrolling list and everything in
+   popovers stay HTML and CSS.
+   ------------------------------------------------------------------ */
+
+/* ---------- Pane boundaries (all modes) ---------- */
+
+.pane-divider {
+    position: relative;
+    flex: none;
+    width: 1px;
+    background: var(--line);
+    cursor: col-resize;
+    touch-action: none;
+    z-index: 2;
+}
+
+/* A wider grab area than the line itself. */
+.pane-divider::after {
+    content: "";
+    position: absolute;
+    inset: 0 -5px;
+}
+
+.pane-divider:hover,
+.pane-divider.is-dragging {
+    background: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.pane-divider:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 0;
+}
+
+body.resizing-panes,
+body.resizing-panes * {
+    cursor: col-resize !important;
+    user-select: none !important;
+}
+
+.pane-slot {
+    flex: 0 0 0;
+    min-width: 0;
+    pointer-events: none;
+}
+
+/* The note being dragged from the list. */
+.drag-ghost {
+    position: fixed;
+    left: 0;
+    top: 0;
+    z-index: 60;
+    width: 240px;
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-float);
+    pointer-events: none;
+    will-change: transform;
+    transform-origin: 50% 30%;
+}
+
+.drag-ghost-title {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-family: var(--font-title);
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.drag-ghost-preview {
+    display: -webkit-box;
+    overflow: hidden;
+    margin-top: 4px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--muted);
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+}
+
+.pane-departing {
+    position: fixed;
+    z-index: 3;
+    margin: 0 !important;
+    pointer-events: none;
+}
+
+@media (max-width: 720px) {
+    .pane-divider {
+        display: none;
+    }
+
+    .split-horizontal > .pane-divider + .entry-pane {
+        border-top: 1px solid var(--line);
+    }
+}
+
+/* ---------- Material layout ---------- */
+
+html[data-material] {
+    --sheet-r: 3px;
+    --mat-gap: 10px;
+    --desk: color-mix(in srgb, var(--shelf) 86%, #3b2f22);
+}
+
+html[data-material] body {
+    background: var(--desk);
+}
+
+html[data-material] .editor {
+    padding: 14px 14px 14px var(--mat-gap);
+    background: transparent;
+}
+
+html[data-material] .entry-pane {
+    border-radius: var(--sheet-r);
+}
+
+html[data-material] .split-horizontal > .pane-divider {
+    width: var(--mat-gap);
+    background: transparent;
+}
+
+html[data-material] .split-horizontal > .pane-divider::after {
+    inset: 0 -2px;
+}
+
+html[data-material] .sidebar {
+    border-right: 0;
+}
+
+/* Focus mode: the panes you are not in step back. */
+html[data-material] body.sidebar-collapsed .split-horizontal > .entry-pane:not(.is-active-pane) > * {
+    opacity: 0.5;
+}
+
+html[data-material] .entry-pane > * {
+    transition: opacity 0.8s ease;
+}
+
+html[data-material] body.sidebar-collapsed .pane-title-actions {
+    opacity: 0.45;
+    transition: opacity 0.3s ease;
+}
+
+html[data-material] body.sidebar-collapsed .pane-title:hover .pane-title-actions,
+html[data-material] body.sidebar-collapsed .pane-title-actions:focus-within {
+    opacity: 1;
+}
+
+@media (max-width: 720px) {
+    html[data-material] .editor {
+        padding: 8px;
+    }
+
+    html[data-material] .split-horizontal {
+        gap: 8px;
+    }
+}
+
+/* ---------- Paper ---------- */
+
+html[data-material="paper"] {
+    --sheet-r: 3px;
+    --paper: color-mix(in srgb, var(--paper-theme, #f8f7f6) 0%, #fbf9f4);
+    --desk: color-mix(in srgb, var(--shelf) 80%, #5b4a36);
+}
+
+/* The theme's paper, warmed a touch, for light themes. */
+html[data-material="paper"]:not([data-theme]),
+html[data-material="paper"][data-theme="blank"] {
+    --paper: #fbf9f5;
+    --shelf: #efebe5;
+    --desk: #ddd6cc;
+}
+
+html[data-material="paper"][data-theme="spring"] { --paper: #f8fbf8; --desk: #cfdcd8; }
+html[data-material="paper"][data-theme="cascade"] { --paper: #f8f9fb; --desk: #d2dbe4; }
+html[data-material="paper"][data-theme="driftwood"] { --paper: #fbf9f5; --desk: #d9d6cc; }
+html[data-material="paper"][data-theme="rose"] { --paper: #fcf9f8; --desk: #e2d7d5; }
+html[data-material="paper"][data-theme="walnut"] { --paper: #2f2925; --shelf: #29231f; --desk: #1b1714; }
+html[data-material="paper"][data-theme="forest"] { --paper: #1f2120; --shelf: #191c1a; --desk: #101211; }
+
+@media (prefers-color-scheme: dark) {
+    html[data-material="paper"]:not([data-theme]),
+    html[data-material="paper"][data-theme="blank"] {
+        --paper: #22211f;
+        --shelf: #1c1b19;
+        --desk: #121110;
+    }
+}
+
+html[data-material="paper"]:not(.gpu-material) body {
+    background:
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+        var(--desk);
+}
+
+html[data-material="paper"]:not(.gpu-material) .entry-pane:not(.has-page-color) {
+    background: var(--paper);
+}
+
+html[data-material="paper"]:not(.gpu-material) .entry-pane {
+    box-shadow: 0 0 0 1px rgba(40, 30, 20, 0.05), 0 1px 2px rgba(40, 30, 20, 0.08), 0 10px 24px -10px rgba(40, 30, 20, 0.3);
+}
+
+html[data-material="paper"]:not(.gpu-material) .sidebar {
+    box-shadow: 1px 0 0 rgba(40, 30, 20, 0.06), 4px 0 14px -6px rgba(40, 30, 20, 0.22);
+}
+
+/* ---------- Glass ---------- */
+
+html[data-material="glass"] {
+    --sheet-r: 16px;
+    --mat-gap: 12px;
+    --desk: color-mix(in srgb, var(--shelf) 90%, var(--accent));
+    --selected: color-mix(in srgb, var(--surface) 55%, transparent);
+    --hover: color-mix(in srgb, var(--ink) 7%, transparent);
+}
+
+html[data-material="glass"] .editor {
+    padding: 16px 16px 16px var(--mat-gap);
+}
+
+html[data-material="glass"]:not(.gpu-material) body {
+    background:
+        radial-gradient(50vmax 40vmax at 20% 25%, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%),
+        radial-gradient(45vmax 40vmax at 80% 70%, color-mix(in srgb, var(--accent) 11%, transparent), transparent 70%),
+        var(--desk);
+}
+
+html[data-material="glass"]:not(.gpu-material) .entry-pane,
+html[data-material="glass"]:not(.gpu-material) .sidebar {
+    background: color-mix(in srgb, var(--paper) 64%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(1.2);
+    backdrop-filter: blur(20px) saturate(1.2);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 0 0 1px rgba(255, 255, 255, 0.18), 0 14px 34px -14px rgba(0, 0, 0, 0.35);
+}
+
+html[data-material="glass"]:not(.gpu-material) .sidebar {
+    border-radius: 0 18px 18px 0;
+}
+
+/* ---------- Analog: always dark graphite and brushed metal ---------- */
+
+html[data-material="analog"] {
+    --sheet-r: 5px;
+    --mat-gap: 12px;
+    --paper: #1e2023;
+    --shelf: #3b3e43;
+    --desk: #131416;
+    --surface: #26292d;
+    --selected: #2e3135;
+    --ink: #e8e5de;
+    --muted: #a6a29a;
+    --faint: #5e5c58;
+    --line: #34373b;
+    --accent: #f2a541;
+    --accent-ink: #1a1408;
+    --mat-accent: #f2a541;
+    --danger: #f0806f;
+    --hover: rgba(255, 255, 255, 0.06);
+    --accent-soft: rgba(242, 165, 65, 0.12);
+    --shadow-row: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 1px rgba(0, 0, 0, 0.35);
+    --shadow-float: 0 18px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.07);
+    --scrim: rgba(0, 0, 0, 0.55);
+    color-scheme: dark;
+}
+
+html[data-material="analog"] .sidebar .entry-item-title,
+html[data-material="analog"] .app-name {
+    letter-spacing: 0.01em;
+}
+
+html[data-material="analog"]:not(.gpu-material) body {
+    background: var(--desk);
+}
+
+html[data-material="analog"]:not(.gpu-material) .entry-pane:not(.has-page-color) {
+    background: var(--paper);
+}
+
+html[data-material="analog"]:not(.gpu-material) .entry-pane {
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 0 rgba(0, 0, 0, 0.5), 0 8px 18px -8px rgba(0, 0, 0, 0.7);
+}
+
+html[data-material="analog"]:not(.gpu-material) .sidebar,
+html[data-material="analog"]:not(.gpu-material) .pane-title {
+    background:
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.018) 0 1px, rgba(0, 0, 0, 0.02) 1px 2px),
+        linear-gradient(180deg, #44474c, #36393d);
+}
+
+html[data-material="analog"]:not(.gpu-material) .pane-title {
+    border-radius: var(--sheet-r) var(--sheet-r) 0 0;
+    box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.5), 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+html[data-material="analog"]:not(.gpu-material) .sidebar-footer .icon-btn,
+html[data-material="analog"]:not(.gpu-material) .sidebar-footer .text-btn,
+html[data-material="analog"]:not(.gpu-material) .pane-title-actions .icon-btn {
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 255, 255, 0.06);
+    background: rgba(0, 0, 0, 0.18);
+}
+
+/* The instrument face in GPU mode: brushed metal under the title. */
+html[data-material="analog"] .pane-title-text {
+    font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Retro: moulded plastic ---------- */
+
+html[data-material="retro"] {
+    --sheet-r: 10px;
+    --mat-gap: 14px;
+    --paper: #f2ecdf;
+    --shelf: #d9cfba;
+    --desk: #c7bca5;
+    --surface: #f6f1e6;
+    --selected: #f4eee2;
+    --ink: #2d2923;
+    --muted: #6b6356;
+    --faint: #a59a86;
+    --line: #c9bea8;
+    --hover: rgba(80, 60, 30, 0.07);
+}
+
+@media (prefers-color-scheme: dark) {
+    html[data-material="retro"]:not([data-theme]),
+    html[data-material="retro"][data-theme="blank"] {
+        --paper: #3a3732;
+        --shelf: #312e2a;
+        --desk: #252320;
+        --surface: #3f3b36;
+        --selected: #45413b;
+        --ink: #ede7da;
+        --muted: #b1a998;
+        --faint: #6f685c;
+        --line: #47433c;
+        --hover: rgba(255, 240, 210, 0.06);
+    }
+}
+
+html[data-material="retro"][data-theme="walnut"],
+html[data-material="retro"][data-theme="forest"] {
+    --paper: #3a3732;
+    --shelf: #312e2a;
+    --desk: #252320;
+    --surface: #3f3b36;
+    --selected: #45413b;
+    --line: #47433c;
+}
+
+html[data-material="retro"] .editor {
+    padding: 16px 16px 16px var(--mat-gap);
+}
+
+html[data-material="retro"]:not(.gpu-material) body {
+    background: var(--desk);
+}
+
+html[data-material="retro"]:not(.gpu-material) .sidebar {
+    background: var(--shelf);
+    box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.35), 3px 0 8px -2px rgba(60, 45, 20, 0.35);
+    border-radius: 0 14px 14px 0;
+}
+
+html[data-material="retro"]:not(.gpu-material) .entry-pane:not(.has-page-color) {
+    background: var(--paper);
+}
+
+html[data-material="retro"]:not(.gpu-material) .entry-pane {
+    box-shadow: inset 0 2px 4px rgba(60, 45, 20, 0.28), inset 0 0 0 1px rgba(60, 45, 20, 0.12), 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+html[data-material="retro"]:not(.gpu-material) .sidebar-footer .icon-btn,
+html[data-material="retro"]:not(.gpu-material) .sidebar-footer .text-btn,
+html[data-material="retro"]:not(.gpu-material) .new-row > button,
+html[data-material="retro"]:not(.gpu-material) .pane-title-actions .icon-btn {
+    background: linear-gradient(180deg, color-mix(in srgb, var(--shelf) 80%, white), var(--shelf));
+    box-shadow: 0 2px 0 color-mix(in srgb, var(--shelf) 70%, black), 0 3px 4px rgba(60, 45, 20, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+html[data-material="retro"]:not(.gpu-material) .sidebar-footer .icon-btn:active,
+html[data-material="retro"]:not(.gpu-material) .sidebar-footer .text-btn:active,
+html[data-material="retro"]:not(.gpu-material) .pane-title-actions .icon-btn:active {
+    transform: translateY(2px);
+    box-shadow: 0 0 0 color-mix(in srgb, var(--shelf) 70%, black), inset 0 1px 2px rgba(60, 45, 20, 0.3);
+}
+
+/* Keys need a little more room than flat buttons. */
+html[data-material="retro"] .sidebar-footer {
+    gap: 6px;
+    padding: 10px;
+}
+
+html[data-material="retro"] .pane-title-actions,
+html[data-material="analog"] .pane-title-actions {
+    gap: 6px;
+}
+
+/* ---------- GPU mode: the canvas paints these surfaces ---------- */
+
+html.gpu-material body,
+html.gpu-material .editor,
+html.gpu-material .sidebar,
+html.gpu-material .entry-pane,
+html.gpu-material .pane-title,
+html.gpu-material .pane-divider,
+html.gpu-material .sidebar-footer {
+    background: transparent !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+html.gpu-material .sidebar-footer {
+    border-top-color: transparent;
+}
+
+html.gpu-material .sidebar-header > .icon-btn,
+html.gpu-material .new-row > button,
+html.gpu-material .sidebar-footer > button,
+html.gpu-material .pane-title-actions > .icon-btn,
+html.gpu-material .pane-title > .reveal-btn,
+html.gpu-material .empty-state button {
+    background: transparent !important;
+    box-shadow: none !important;
+    filter: none;
+}
+
+/* Buttons move with their surface: a pressed retro key sinks with its text. */
+html.gpu-material[data-material="retro"] .sidebar-footer > button,
+html.gpu-material[data-material="retro"] .new-row > button,
+html.gpu-material[data-material="retro"] .pane-title-actions > .icon-btn,
+html.gpu-material[data-material="retro"] .sidebar-header > .icon-btn {
+    transition: transform 0.06s ease;
+}
+
+html.gpu-material[data-material="retro"] .sidebar-footer > button:active,
+html.gpu-material[data-material="retro"] .new-row > button:active,
+html.gpu-material[data-material="retro"] .pane-title-actions > .icon-btn:active,
+html.gpu-material[data-material="retro"] .sidebar-header > .icon-btn:active {
+    transform: translateY(2px);
+}
+
+/* The retro primary key is tinted with the accent on the GPU: keep its label readable. */
+html.gpu-material[data-material="retro"] .new-note-btn {
+    color: var(--accent-ink);
+}
+
+html.gpu-material[data-material="retro"] .new-note-btn .icon {
+    background: transparent;
+    color: inherit;
+}
+
+/* While the canvas draws the drop slot, the dashed outline is not needed. */
+html.gpu-material .editor.drop-target::after {
+    border-color: transparent;
+    background: transparent;
+}
+
+html.gpu-material .drag-ghost {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 8%, transparent);
+}

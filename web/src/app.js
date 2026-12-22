@@ -1,6 +1,8 @@
 import { readSnapshot, writeSnapshot, onRemoteSave, requestPersistence } from './storage.js';
 import { initEditor, loadNote, ensureLine, serializeNote, noteToText, notePreview } from './editor/index.js';
 import { initBackdrop, getBackdrop, setBackdrop, refreshBackdropColors, backdropUsesGpu, STYLES as BACKDROP_STYLES, PALETTES as BACKDROP_PALETTES, DEFAULTS as BACKDROP_DEFAULTS } from './backdrop/index.js';
+import { initMaterial, getMaterial, setMaterial, refreshMaterialColors, materialUsesGpu, MATERIALS, LIGHTS, DEFAULTS as MATERIAL_DEFAULTS } from './workspace/index.js';
+import { initPanes, animateClose, animateReorder, settleNewPane, takeDropIndex, snapshotPanes } from './workspace/panes.js';
 
 function svgEl(tag, attrs) {
     var el = document.createElementNS('http://www.w3.org/2000/svg', tag);
@@ -188,6 +190,7 @@ function snapshotNow() {
         entries: entries,
         theme: currentTheme,
         backdrop: getBackdrop(),
+        material: getMaterial(),
         openId: open ? open.id : null
     };
 }
@@ -220,6 +223,7 @@ function flushSave() {
 function applySnapshot(snapshot) {
     if (snapshot.theme) applyTheme(snapshot.theme);
     setBackdrop(Object.assign({}, BACKDROP_DEFAULTS, snapshot.backdrop || {}));
+    setMaterial(Object.assign({}, MATERIAL_DEFAULTS, snapshot.material || {}), true);
     restoredOpenId = snapshot.openId;
     lastSavedAt = snapshot.savedAt || 0;
     entryContentStorage.value = JSON.stringify(snapshot.entries);
@@ -683,6 +687,7 @@ function showThemePopover(anchor) {
         b.onclick = function() {
             applyTheme(theme.id);
             refreshBackdropColors();
+            refreshMaterialColors();
             persistEntries();
             themeCol.querySelectorAll('.theme-option').forEach(function(o) {
                 o.setAttribute('aria-pressed', String(o === b));
@@ -695,7 +700,69 @@ function showThemePopover(anchor) {
     pop.appendChild(themeCol);
 
     var bgCol = el('div', 'appearance-col backdrop-col');
-    bgCol.appendChild(el('span', 'popover-label', 'Background'));
+
+    // Material: what the workspace is made of, and its light.
+    bgCol.appendChild(el('span', 'popover-label', 'Material'));
+    var materialRow = el('div', 'backdrop-styles material-styles');
+    materialRow.setAttribute('role', 'group');
+    materialRow.setAttribute('aria-label', 'Material');
+    MATERIALS.forEach(function(m) {
+        var b = el('button', 'backdrop-style', m.name);
+        b.type = 'button';
+        b.dataset.material = m.id;
+        b.onclick = function() { updateMaterial({ id: m.id }); };
+        materialRow.appendChild(b);
+    });
+    bgCol.appendChild(materialRow);
+    var lightDetails = el('div', 'material-details');
+    var lightRow = el('div', 'segmented material-light');
+    lightRow.setAttribute('role', 'group');
+    lightRow.setAttribute('aria-label', 'Light');
+    LIGHTS.forEach(function(l) {
+        var b = el('button', 'segmented-btn', l.name);
+        b.type = 'button';
+        b.dataset.light = l.id;
+        b.onclick = function() { updateMaterial({ light: l.id }); };
+        lightRow.appendChild(b);
+    });
+    lightDetails.appendChild(lightRow);
+    var followRow = el('label', 'backdrop-toggle');
+    var follow = document.createElement('input');
+    follow.type = 'checkbox';
+    follow.onchange = function() { updateMaterial({ follow: follow.checked }); };
+    followRow.appendChild(follow);
+    followRow.appendChild(document.createTextNode('In focus, light follows your writing'));
+    lightDetails.appendChild(followRow);
+    var materialNote = el('p', 'theme-note');
+    lightDetails.appendChild(materialNote);
+    bgCol.appendChild(lightDetails);
+
+    function updateMaterial(partial) {
+        setMaterial(partial);
+        persistEntries();
+        syncMaterialUI();
+    }
+
+    function syncMaterialUI() {
+        var m = getMaterial();
+        materialRow.querySelectorAll('.backdrop-style').forEach(function(b) {
+            b.setAttribute('aria-pressed', String(b.dataset.material === m.id));
+        });
+        lightRow.querySelectorAll('.segmented-btn').forEach(function(b) {
+            b.setAttribute('aria-pressed', String(b.dataset.light === m.light));
+        });
+        follow.checked = m.follow;
+        lightDetails.hidden = m.id === 'off';
+        materialNote.textContent = m.id === 'off' ? '' : !materialUsesGpu()
+            ? 'This browser can\u2019t run WebGPU, so you\u2019ll see a simpler version of the material.'
+            : m.id === 'analog' ? 'Analog is always dark. Focus mode (Ctrl+\\) gathers the light onto the note you\u2019re in.'
+            : 'Focus mode (Ctrl+\\) gathers the light onto the note you\u2019re in.';
+        materialNote.hidden = !materialNote.textContent;
+    }
+    syncMaterialUI();
+    window.addEventListener('materialchange', syncMaterialUI);
+
+    bgCol.appendChild(el('span', 'popover-label backdrop-label', 'Background'));
 
     function update(partial) {
         setBackdrop(partial);
@@ -810,6 +877,7 @@ function showThemePopover(anchor) {
     presentPopover(pop, anchor, '.theme-option[aria-pressed="true"]');
     openPopover.onClose = function() {
         window.removeEventListener('backdropchange', syncBackdropUI);
+        window.removeEventListener('materialchange', syncMaterialUI);
     };
 }
 
@@ -818,20 +886,22 @@ function reorderPanes(sourcePaneId, targetPaneId) {
     var sourcePane = entryContent.querySelector(`[data-entry-id='${sourcePaneId}']`);
     var targetPane = entryContent.querySelector(`[data-entry-id='${targetPaneId}']`);
     if (sourcePane && targetPane) {
-        var isSourceBeforeTarget = sourcePane.compareDocumentPosition(targetPane) & Node.DOCUMENT_POSITION_FOLLOWING;
-        if (isSourceBeforeTarget) {
-            targetPane.parentNode.insertBefore(sourcePane, targetPane.nextSibling);
-        } else {
-            targetPane.parentNode.insertBefore(sourcePane, targetPane);
-        }
-        adjustPaneSizes();
+        // Panes keep their widths and slide to their new places.
+        animateReorder(function() {
+            var isSourceBeforeTarget = sourcePane.compareDocumentPosition(targetPane) & Node.DOCUMENT_POSITION_FOLLOWING;
+            if (isSourceBeforeTarget) {
+                targetPane.parentNode.insertBefore(sourcePane, targetPane.nextSibling);
+            } else {
+                targetPane.parentNode.insertBefore(sourcePane, targetPane);
+            }
+        });
     }
 }
 
 function adjustPaneSizes() {
     var splitContainers = entryContent.querySelectorAll('.split-horizontal');
     splitContainers.forEach(container => {
-        var panes = Array.from(container.children);
+        var panes = Array.from(container.children).filter(child => child.classList.contains('entry-pane'));
         panes.forEach(pane => {
             pane.style.flex = '1 1 0';
         });
@@ -975,12 +1045,8 @@ function exportEntryAsText(entry) {
 }
 
 function closePane(pane) {
-    var split = pane.parentNode;
-    pane.remove();
-    if (split && split.classList.contains('split-horizontal') && split.children.length === 1) {
-        var remaining = split.firstChild;
-        split.replaceWith(remaining);
-    }
+    // The pane lifts away while its neighbours close the gap.
+    animateClose(pane, function() { removePane(pane); });
     var firstPane = entryContent.querySelector('.entry-pane');
     if (firstPane) {
         var idx = entries.findIndex(function(en) { return en.id.toString() === firstPane.dataset.entryId; });
@@ -990,6 +1056,15 @@ function closePane(pane) {
                 item.classList.toggle('active', item.getAttribute('data-index') === String(idx));
             });
         }
+    }
+}
+
+function removePane(pane) {
+    var split = pane.parentNode;
+    pane.remove();
+    if (split && split.classList.contains('split-horizontal')) {
+        var left = Array.from(split.children).filter(function(child) { return child.classList.contains('entry-pane'); });
+        if (left.length === 1) split.replaceWith(left[0]);
     }
 }
 
@@ -1095,9 +1170,11 @@ function clearAndLoadEntry(entry) {
     return pane;
 }
 
-function splitPane(container, entryToSplit) {
+// index: where among the open panes the new one goes (default: last).
+function splitPane(container, entryToSplit, index) {
     var entryIndex = entries.findIndex(entry => entry === entryToSplit);
     if (entryIndex === -1) return;
+    var before = snapshotPanes();
 
     var newPane = createPane(entryToSplit, entryToSplit.id);
     var firstChild = container.firstElementChild;
@@ -1108,20 +1185,20 @@ function splitPane(container, entryToSplit) {
         updateEntryList();
     } else {
         var existingSplitContainer = container.querySelector('.split-horizontal');
-        if (existingSplitContainer) {
-            existingSplitContainer.appendChild(newPane);
-        } else {
-            var splitContainer = document.createElement('div');
-            splitContainer.className = 'split-horizontal';
-            splitContainer.appendChild(firstChild);
-            splitContainer.appendChild(newPane);
-
-            container.appendChild(splitContainer);
+        if (!existingSplitContainer) {
+            existingSplitContainer = document.createElement('div');
+            existingSplitContainer.className = 'split-horizontal';
+            existingSplitContainer.appendChild(firstChild);
+            container.appendChild(existingSplitContainer);
         }
+        var openPanes = Array.from(existingSplitContainer.children).filter(function(child) { return child.classList.contains('entry-pane'); });
+        var ref = typeof index === 'number' && index >= 0 && index < openPanes.length ? openPanes[index] : null;
+        existingSplitContainer.insertBefore(newPane, ref);
     }
     ensureDivWrapper(newPane.querySelector('.content-editable'));
     adjustPaneSizes();
     if (newPane._afterMount) newPane._afterMount();
+    settleNewPane(newPane, before.list, before.rects);
 }
 
 function closeDrawer() {
@@ -2461,9 +2538,10 @@ entryContent.addEventListener('drop', function(event) {
     event.preventDefault();
     entryContent.classList.remove('drop-target');
     var entryIndex = event.dataTransfer.getData("entry-index");
+    var dropIndex = takeDropIndex();
     if (entryIndex !== '') {
         var entryToSplit = entries[parseInt(entryIndex)];
-        splitPane(entryContent, entryToSplit);
+        splitPane(entryContent, entryToSplit, dropIndex);
     }
 });
 
@@ -2494,6 +2572,8 @@ document.addEventListener('keydown', function(e) {
 });
 
 initBackdrop(document.getElementById('backdrop'), themePalette);
+initMaterial();
+initPanes({ entryContent: entryContent, entryList: entryList });
 window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refreshBackdropColors);
 
 readSnapshot().catch(function(e) {
