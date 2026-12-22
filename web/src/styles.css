@@ -528,6 +528,24 @@ body.sidebar-collapsed .sidebar {
     margin-left: auto;
 }
 
+/* The footer must always fit the list's width, whatever the font: the text
+   buttons give way (their labels shorten) so the icon buttons never spill
+   out of the list. */
+.sidebar-footer > .text-btn {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.text-btn .icon {
+    flex: none;
+}
+
+.text-btn-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 /* ---------- Color dots & swatches ---------- */
 
 .color-dot {

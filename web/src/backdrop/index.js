@@ -5,11 +5,17 @@
 // a capped frame rate, stops while the tab is hidden, and freezes when the user
 // prefers reduced motion or turns animation off. While animating, the
 // patterns also react to the cursor, as strongly as the Cursor setting says.
+//
+// This module owns the settings and the shaders, not the canvas: the shared
+// stage (../workspace/stage.js) draws the background each frame, straight to
+// the canvas in the classic look or into the material workspace's floor.
 
 import meshShader from './shaders/mesh.wgsl';
 import auroraShader from './shaders/aurora.wgsl';
 import marbleShader from './shaders/marble.wgsl';
 import bokehShader from './shaders/bokeh.wgsl';
+import { gpuSupported, onGpuFail } from '../gpu/context.js';
+import { initStage, requestRender } from '../workspace/stage.js';
 
 export const STYLES = [
     { id: 'none', name: 'None' },
@@ -29,11 +35,11 @@ export const PALETTES = [
 ];
 
 export const DEFAULTS = Object.freeze({
-    style: 'none',
-    palette: 'theme',
+    style: 'bokeh',
+    palette: 'ocean',
     speed: 1,          // 0 to 3
     intensity: 0.7,    // 0 to 1, how strongly the accents show over the base color
-    paper: 0.82,       // 0.4 to 1, opacity of the note surfaces over the background
+    paper: 0.4,        // 0.4 to 1, opacity of the note surfaces over the background
     animate: true,
     reaction: 1        // 0 to 2, how strongly the pattern reacts to the cursor (0 = not at all)
 });
@@ -41,18 +47,13 @@ export const DEFAULTS = Object.freeze({
 // Settings saved before Contours was replaced by Bokeh.
 const RENAMED_STYLES = { contours: 'bokeh' };
 
-const FPS = 30;
+export const FPS = 30;
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 let settings = { ...DEFAULTS };
 let paletteSource = () => ['#f8f7f6', '#c9c8c7', '#949392', '#66615e'];
-let canvas = null;
-let gpuState = null;     // { gpu, surface, effects: Map }
-let gpuFailed = !('gpu' in navigator);
-let loop = null;
+let effects = null;      // { gpu, map: Map(style -> Effect) }
 let elapsed = 0;
-let lastTick = 0;
-let initPromise = null;
 
 // The cursor, eased so the patterns follow it smoothly. Positions are in
 // uv (0..1 across the window, top-left origin).
@@ -68,6 +69,7 @@ function onPointerMove(e) {
         cursor.seen = true;
     }
     cursor.inside = true;
+    if (followsCursor()) requestRender();
 }
 
 function onPointerGone() {
@@ -91,7 +93,7 @@ function stepCursor(dt, enabled) {
     cursor.presence += (presenceTarget - cursor.presence) * (1 - Math.exp(-dt * 3));
 }
 
-function hexToRgba(hex) {
+export function hexToRgba(hex) {
     let h = hex.replace('#', '').trim();
     if (h.length === 3) h = h.split('').map((c) => c + c).join('');
     const n = parseInt(h.slice(0, 6), 16);
@@ -107,120 +109,76 @@ function isAnimating() {
     return settings.animate && !reducedMotion.matches && settings.speed > 0;
 }
 
+function followsCursor() {
+    return settings.style !== 'none' && isAnimating() && settings.reaction > 0;
+}
+
 function applyCss() {
     const root = document.documentElement;
     const [c0, c1, c2, c3] = currentColors();
     const on = settings.style !== 'none';
     root.classList.toggle('has-backdrop', on);
-    root.classList.toggle('backdrop-fallback', on && gpuFailed);
+    root.classList.toggle('backdrop-fallback', on && !gpuSupported());
     root.style.setProperty('--paper-alpha', String(Math.round(settings.paper * 100)) + '%');
     root.style.setProperty('--bd-k', String(settings.intensity));
     root.style.setProperty('--bd-0', c0);
     root.style.setProperty('--bd-1', c1);
     root.style.setProperty('--bd-2', c2);
     root.style.setProperty('--bd-3', c3);
-    if (canvas) canvas.hidden = !on || gpuFailed;
     window.dispatchEvent(new Event('backdropchange'));
 }
 
-async function ensureGpu() {
-    if (gpuState || gpuFailed) return gpuState;
-    if (!initPromise) {
-        initPromise = (async () => {
-            const vgpu = await import('vgpu');
-            const { init, surface, effect } = vgpu;
-            const gpu = await init({ powerPreference: 'low-power', label: 'backdrop' });
-            gpu.onError((err) => {
-                console.error('Background shader error:', err);
-                fail();
-            });
-            gpu.lost.then((info) => {
-                if (gpuState && gpuState.gpu === gpu) {
-                    console.warn('GPU device lost:', info && info.message);
-                    fail();
-                }
-            });
-            const surf = surface(gpu, canvas, { dpr: [1, 1], label: 'backdrop' });
-            const effects = new Map();
-            for (const s of STYLES) {
-                if (!s.shader) continue;
-                effects.set(s.id, effect(gpu, s.shader, { label: s.id }));
-            }
-            gpuState = { gpu, surface: surf, effects, frameLoop: vgpu.frameLoop };
-            return gpuState;
-        })().catch((err) => {
-            console.warn('WebGPU unavailable, using the CSS background instead:', err);
-            fail();
-            return null;
-        });
-    }
-    return initPromise;
-}
-
-function fail() {
-    gpuFailed = true;
-    stopLoop();
-    if (gpuState) {
-        try { gpuState.gpu.dispose(); } catch (e) { /* already gone */ }
-        gpuState = null;
-    }
+function render() {
     applyCss();
+    requestRender();
 }
 
-function stopLoop() {
-    if (loop) {
-        loop.stop();
-        loop = null;
+// What the stage needs to draw the background this frame, or null when
+// there is none. Advances the pattern's clock by dt seconds.
+export function backdropFrame(gs, dt, size) {
+    if (settings.style === 'none') return null;
+    if (!effects || effects.gpu !== gs.gpu) {
+        const map = new Map();
+        for (const s of STYLES) {
+            if (s.shader) map.set(s.id, gs.vgpu.effect(gs.gpu, s.shader, { label: s.id }));
+        }
+        effects = { gpu: gs.gpu, map };
     }
-}
-
-async function render() {
-    applyCss();
-    if (settings.style === 'none') {
-        stopLoop();
-        return;
-    }
-    const state = await ensureGpu();
-    if (!state) return;
-    stopLoop();
-    if (document.hidden) return;
-
-    const fx = state.effects.get(settings.style);
-    const [c0, c1, c2, c3] = currentColors().map(hexToRgba);
+    const fx = effects.map.get(settings.style);
     const animating = isAnimating();
-    lastTick = performance.now();
-
-    // A frozen background still ticks a few times a second so it keeps up with resizes.
-    const followCursor = animating && settings.reaction > 0;
-    if (!followCursor) {
+    if (animating) elapsed += dt * settings.speed;
+    const follow = followsCursor();
+    if (follow) {
+        stepCursor(dt, true);
+    } else {
         cursor.presence = 0;
         cursor.stir = 0;
     }
-    loop = state.frameLoop(state.gpu, (frame) => {
-        const now = performance.now();
-        const dt = Math.min(now - lastTick, 100) / 1000;
-        if (animating) elapsed += dt * settings.speed;
-        lastTick = now;
-        if (followCursor) stepCursor(dt, true);
-        const [w, h] = state.surface.size;
-        fx.set({
-            params: {
-                c0, c1, c2, c3,
-                resolution: [w, h],
-                time: elapsed + 20,
-                intensity: settings.intensity,
-                pointer: [cursor.x, cursor.y],
-                presence: cursor.presence * settings.reaction,
-                stir: cursor.stir
-            }
-        });
-        frame.pass(state.surface, fx);
-    }, { fps: animating ? FPS : 4 });
+    const [c0, c1, c2, c3] = currentColors().map(hexToRgba);
+    fx.set({
+        params: {
+            c0, c1, c2, c3,
+            resolution: size,
+            time: elapsed + 20,
+            intensity: settings.intensity,
+            pointer: [cursor.x, cursor.y],
+            presence: cursor.presence * settings.reaction,
+            stir: cursor.stir
+        }
+    });
+    // While the cursor's influence is still easing out, keep drawing.
+    const settling = cursor.presence > 0.002 || cursor.stir > 0.002;
+    return { fx, animating: animating || settling, fps: FPS };
+}
+
+export function backdropStyle() {
+    return settings.style;
 }
 
 export function initBackdrop(el, getThemePalette) {
-    canvas = el;
     if (getThemePalette) paletteSource = getThemePalette;
+    initStage(el);
+    onGpuFail(applyCss);
     document.addEventListener('visibilitychange', render);
     reducedMotion.addEventListener('change', render);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
@@ -247,7 +205,7 @@ export function refreshBackdropColors() {
 }
 
 export function backdropUsesGpu() {
-    return !gpuFailed;
+    return gpuSupported();
 }
 
 function sanitize(p) {
