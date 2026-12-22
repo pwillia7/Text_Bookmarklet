@@ -170,7 +170,7 @@ These figures are design targets. They have **not been measured on real integrat
 
 ## Persistence and compatibility
 
-The setting is saved in the app's existing snapshot as `material: { id, light, follow }`, next to `theme` and `backdrop`. It is stored in IndexedDB and synced across tabs like the rest. Older snapshots have no `material` key and get the default; on this branch the default is Paper. Note data is unchanged. Pane widths aren't saved, as before. The standalone bookmarklet is untouched.
+The setting is saved in the app's existing snapshot as `material: { id, light, follow, font }`, next to `theme` and `backdrop`. It is stored in IndexedDB and synced across tabs like the rest. Older snapshots have no `material` key and get the default, Paper. Note data is unchanged. Pane widths aren't saved, as before. The standalone bookmarklet is untouched.
 
 ## Testing notes
 

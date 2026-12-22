@@ -65,9 +65,7 @@ You can also set:
 
 The backgrounds are fragment shaders in `src/backdrop/shaders/`, run with [vgpu](https://vgpu.sh) on WebGPU. They render at 1× pixel density and 30 fps, stop while the tab is hidden, and hold still (ignoring the cursor) when your system asks for reduced motion or animation is off. vgpu only loads once you turn a background on. In browsers without WebGPU, the background is a still CSS gradient in the same colors.
 
-## Materials (experimental)
-
-> This section describes the `experiment/material-workspace` branch. It is a preview for design feedback, not the default app.
+## Materials
 
 In the same Appearance popover, **Material** turns the interface into a lit desk. The notes list, panes, toolbars, buttons and the boundaries between panes become physical surfaces under one lamp:
 
@@ -79,7 +77,7 @@ In the same Appearance popover, **Material** turns the interface into a lit desk
 
 **Font** (under the themes) sets the typeface. *Match material* uses Literata on Paper, Inter on Glass, IBM Plex (with monospaced titles) on Metal, Rubik on Plastic and the system fonts on Classic. You can also choose any of them, or Plex Mono, directly. The fonts are bundled with the app, so they work offline.
 
-On this branch a new install starts with the Spring theme, Paper and the Bokeh background in the Ocean colours, at speed 1×, strength 70%, note opacity 40%, animated, with the cursor at 100%. Saved settings are kept.
+A new install starts with the Spring theme, Paper and the Bokeh background in the Ocean colours, at speed 1×, strength 70%, note opacity 40%, animated, with the cursor at 100%. Saved settings are kept.
 
 **Light** picks a warm desk lamp or a cooler studio light. In focus mode (Ctrl+\\) the light gathers into a pool on the note you are in and the rest of the room dims. **In focus, light follows your writing** lets the pool follow the paragraph you're writing. It moves only after you pause, and only when you move a few lines.
 
